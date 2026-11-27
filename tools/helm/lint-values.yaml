@@ -1,6 +1,9 @@
 envoy:
   telemetry:
     enabled: true
+    url: "http://example.com"
+  metering:
+    enabled: true
 authentik:
   authentik:
     postgresql:

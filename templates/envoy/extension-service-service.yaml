@@ -1,0 +1,14 @@
+{{- if .Values.envoy.metering.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "envoy.fullname" . }}-extension-service
+  namespace: {{ $.Release.Namespace }}
+spec:
+  selector:
+    app: extension-service
+  ports:
+    - protocol: TCP
+      port: 9002
+      targetPort: 9002
+{{- end }}

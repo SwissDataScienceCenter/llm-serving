@@ -5,7 +5,7 @@ root_dir := `git rev-parse --show-toplevel`
 flake_dir := root_dir / "tools/nix"
 output_dir := root_dir / ".output"
 build_dir := output_dir / "build"
-go_modules := "src/init src/otlp-bridge"
+go_modules := "src/init src/envoy-extension-service"
 
 # Manage nix environment.
 [group('modules')]
@@ -55,7 +55,7 @@ build *args:
     for d in {{go_modules}}; do
         cd "{{root_dir}}/$d"
         echo "building $d"
-        go build -v -o "{{build_dir}}/$(basename "$d")" ./... 
+        go build -v -o "{{build_dir}}/$(basename "$d")" . 
     done
 
 # Clean up generated files.
