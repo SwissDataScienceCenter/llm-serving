@@ -37,7 +37,7 @@ jobs:
 
   publish-chart:
     needs: check
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/')
     permissions:
       contents: read
       packages: write
