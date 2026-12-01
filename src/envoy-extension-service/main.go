@@ -4,6 +4,7 @@ package main
 import (
 	"flag"
 	"log"
+	"log/slog"
 	"net"
 	"os"
 	"os/signal"
@@ -23,6 +24,10 @@ func main() {
 	cfg, err := config.Load(*configPath)
 	if err != nil {
 		log.Fatalf("loading config: %v", err)
+	}
+
+	if cfg.Debug {
+		slog.Info("debug mode on")
 	}
 
 	addr := *listenAddr

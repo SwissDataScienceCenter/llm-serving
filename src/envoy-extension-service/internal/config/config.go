@@ -13,6 +13,8 @@ import (
 
 // Config holds the runtime configuration for the extension service.
 type Config struct {
+	Debug bool `koanf:"debug"`
+
 	GRPC struct {
 		Host string `koanf:"host"`
 		Port string `koanf:"port"`

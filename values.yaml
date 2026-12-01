@@ -20,6 +20,8 @@ envoy:
     url: ""
   metering:
     enabled: false
+    # debug mode, log detailed request data in extension service
+    debug: false
     image:
       repository: ghcr.io/swissdatasciencecenter/sdsc-llm-deployment/envoy-extension-service
       tag: latest

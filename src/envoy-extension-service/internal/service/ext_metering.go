@@ -94,9 +94,18 @@ func (s *ExternalProcessorMeteringService) Process(
 		resp := &envoy_service_proc_v3.ProcessingResponse{}
 		switch v := req.Request.(type) {
 		case *envoy_service_proc_v3.ProcessingRequest_RequestHeaders:
+			if s.cfg.Debug {
+				slog.Info("got request headers")
+			}
 			customerId = ""
 			resp = s.handleRequestHeaders(ctx, v.RequestHeaders, &customerId)
+			if s.cfg.Debug {
+				slog.Info("got customer_id from header", "customer_id", customerId)
+			}
 		case *envoy_service_proc_v3.ProcessingRequest_ResponseHeaders:
+			if s.cfg.Debug {
+				slog.Info("got response headers")
+			}
 			resp, isStream = s.handleResponseHeaders(v.ResponseHeaders)
 
 			// send response headers response
@@ -124,6 +133,9 @@ func (s *ExternalProcessorMeteringService) Process(
 			continue
 		case *envoy_service_proc_v3.ProcessingRequest_ResponseBody:
 			// we only reach this if the handoff from handeResponse returned early, so we just continue
+			if s.cfg.Debug {
+				slog.Warn("got response body outside of response handler")
+			}
 			resp = continueBodyResponse()
 
 		default:
@@ -138,7 +150,7 @@ func (s *ExternalProcessorMeteringService) Process(
 }
 
 func (s *ExternalProcessorMeteringService) handleSSEBody(srv envoy_service_proc_v3.ExternalProcessor_ProcessServer) (*usage, error) {
-	r := &bodyReader{srv: srv}
+	r := &bodyReader{srv: srv, debug: s.cfg.Debug}
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
 	var u *usage
@@ -146,6 +158,9 @@ func (s *ExternalProcessorMeteringService) handleSSEBody(srv envoy_service_proc_
 		line := sc.Bytes()
 		if len(line) == 0 || line[0] == ':' {
 			continue // empty or event separator
+		}
+		if s.cfg.Debug {
+			slog.Info("got SSE line", "line", line)
 		}
 		data, ok := bytes.CutPrefix(line, []byte("data:"))
 		if !ok {
@@ -160,9 +175,15 @@ func (s *ExternalProcessorMeteringService) handleSSEBody(srv envoy_service_proc_
 		}
 		var env bodyEnvelope
 		if err := json.Unmarshal(data, &env); err == nil {
+			if s.cfg.Debug {
+				slog.Info("parsed body", "env", env)
+			}
 			usage, err := envelopeToUsage(env)
 			if err == nil {
 				u = usage
+				if s.cfg.Debug {
+					slog.Info("parsed usage", "usage", u)
+				}
 			}
 		}
 
@@ -190,7 +211,7 @@ func envelopeToUsage(env bodyEnvelope) (*usage, error) {
 }
 
 func (s *ExternalProcessorMeteringService) handleJSONBody(srv envoy_service_proc_v3.ExternalProcessor_ProcessServer) (*usage, error) {
-	r := &bodyReader{srv: srv}
+	r := &bodyReader{srv: srv, debug: s.cfg.Debug}
 	dec := json.NewDecoder(r)
 	var env bodyEnvelope
 	if err := dec.Decode(&env); err != nil && err != io.EOF {
@@ -199,12 +220,18 @@ func (s *ExternalProcessorMeteringService) handleJSONBody(srv envoy_service_proc
 		io.Copy(io.Discard, r)
 		return nil, err
 	}
+	if s.cfg.Debug {
+		slog.Info("decoded response body", "body", env)
+	}
 	u, err := envelopeToUsage(env)
 	if err != nil {
 		slog.Error("could not parse usage data", "err", err)
 		// drain request so it can continue
 		io.Copy(io.Discard, r)
 		return nil, err
+	}
+	if s.cfg.Debug {
+		slog.Info("got usage data", "usage", u)
 	}
 
 	// fully drain reader to force responses to envoy
@@ -397,6 +424,7 @@ type bodyReader struct {
 	srv     envoy_service_proc_v3.ExternalProcessor_ProcessServer
 	pending []byte
 	eos     bool
+	debug   bool
 }
 
 func (r *bodyReader) Read(p []byte) (int, error) {
@@ -414,6 +442,10 @@ func (r *bodyReader) Read(p []byte) (int, error) {
 		case *envoy_service_proc_v3.ProcessingRequest_ResponseBody:
 			r.pending = v.ResponseBody.Body
 			r.eos = v.ResponseBody.EndOfStream
+
+			if r.debug {
+				slog.Info("got body", "body", string(r.pending))
+			}
 
 			// reply to upstream
 			resp := continueBodyResponse()

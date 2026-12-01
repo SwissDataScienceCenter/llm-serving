@@ -35,6 +35,8 @@ spec:
               value: {{ .Values.envoy.metering.openmeter.apiSecret | quote }}
             - name: ENVOYEXT__OPENMETER__FEATURE_KEY
               value: {{ .Values.envoy.metering.openmeter.featureKey | quote }}
+            - name: ENVOYEXT__DEBUG
+              value: {{ .Values.envoy.metering.debug | quote }}
           ports:
             - containerPort: 9002
           readinessProbe:
