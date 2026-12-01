@@ -14,6 +14,4 @@ spec:
           port: 9002
       processingMode:
         request: {}
-        response:
-          body: Streamed
 {{- end }}
