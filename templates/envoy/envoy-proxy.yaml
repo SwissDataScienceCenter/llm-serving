@@ -40,6 +40,7 @@ spec:
               x-request-id: "%REQ(X-REQUEST-ID)%"
               x-sub: "%REQ(X-SUB)%"
               x-user-name: "%REQ(X-NAME)%"
+              x-email: "%REQ(X-EMAIL)%"
               x-customer-id: "%REQ(X-CUSTOMER-ID)%"
               upstream_host: "%UPSTREAM_HOST%"
               upstream_cluster: "%UPSTREAM_CLUSTER%"

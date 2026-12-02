@@ -37,11 +37,6 @@ func NewExternalProcessorMeteringService(cfg *config.Config) (*ExternalProcessor
 	return &ExternalProcessorMeteringService{client: client, cfg: cfg}, nil
 }
 
-// Envoy sends http data in chunks, first request headers and body, then response headers and body
-// We need to inspect the response body to get the number of tokens used.
-// We store request data in variables and on response, we hand of the ProcessServer to dedicated
-// parsing methods that extract the usage. So it's like a two-state state machine, first looping
-// for request headers, then a separate loop for parsing body json or SSE jsonl (if streaming)
 func (s *ExternalProcessorMeteringService) Process(
 	srv envoy_service_proc_v3.ExternalProcessor_ProcessServer,
 ) error {

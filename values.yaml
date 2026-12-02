@@ -23,11 +23,11 @@ envoy:
     # debug mode, log detailed request data in extension service
     debug: false
     image:
-      repository: ghcr.io/swissdatasciencecenter/sdsc-llm-deployment/envoy-extension-service
-      tag: latest
+      repository: ghcr.io/swissdatasciencecenter/llm-deployment/envoy-extension-service
+      tag: "" # defaults to .Chart.AppVersion
       pullPolicy: IfNotPresent
     openmeter:
-      url: http://openmeter-api.openmeter.svc.cluster.local:80
+      url: ""
       apiSecret: ""
       featureKey: llm_usage
     resources:

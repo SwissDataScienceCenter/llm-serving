@@ -22,7 +22,7 @@ spec:
         - name: extension-service
           command:
             - /envoy-extension-service
-          image: {{ .Values.envoy.metering.image.repository | default "ghcr.io/swissdatasciencecenter/sdsc-llm-deployment/envoy-extension-service" }}:{{ .Values.envoy.metering.image.tag | default "latest" }}
+          image: {{ .Values.envoy.metering.image.repository | default "ghcr.io/swissdatasciencecenter/sdsc-llm-deployment/envoy-extension-service" }}:{{ .Values.envoy.metering.image.tag | default .Chart.AppVersion }}
           imagePullPolicy: {{ .Values.envoy.metering.image.pullPolicy | default "IfNotPresent" }}
           env:
             - name: ENVOYEXT__GRPC__HOST

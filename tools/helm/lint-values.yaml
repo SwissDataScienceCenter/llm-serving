@@ -4,6 +4,7 @@ envoy:
     url: "http://example.com"
   metering:
     enabled: true
+    url: "http://example.com"
 authentik:
   authentik:
     postgresql:
