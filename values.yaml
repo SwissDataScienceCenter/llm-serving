@@ -23,7 +23,7 @@ envoy:
     # debug mode, log detailed request data in extension service
     debug: false
     image:
-      repository: ghcr.io/swissdatasciencecenter/llm-deployment/envoy-extension-service
+      repository: ghcr.io/swissdatasciencecenter/llm-serving/envoy-extension-service
       tag: "" # defaults to .Chart.AppVersion
       pullPolicy: IfNotPresent
     openmeter:

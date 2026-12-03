@@ -85,6 +85,7 @@ func (s *ExternalProcessorMeteringService) handleRequestHeaders(
 		for _, hdr := range hh.Headers.GetHeaders() {
 			if strings.ToLower(hdr.Key) == "x-customer-id" {
 				customerId = string(hdr.RawValue)
+				break
 			}
 		}
 	}
