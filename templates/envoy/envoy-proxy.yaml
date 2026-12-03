@@ -5,7 +5,6 @@ metadata:
   name: {{ include "envoy.fullname" . }}
   namespace: {{ .Release.Namespace }}
 spec:
-  {{- if .Values.envoy.telemetry.enabled }}
   telemetry:
     accessLog:
       settings:
@@ -18,10 +17,11 @@ spec:
               gen_ai.response.model: "%DYNAMIC_METADATA(io.envoy.ai_gateway:response_model)%"
               gen_ai.provider.name: "%DYNAMIC_METADATA(io.envoy.ai_gateway:backend_name)%"
               gen_ai.usage.input_tokens: "%DYNAMIC_METADATA(io.envoy.ai_gateway:llm_input_token)%"
+              gen_ai.usage.cached_input_tokens: "%DYNAMIC_METADATA(io.envoy.ai_gateway:llm_cached_input_token)%"
               gen_ai.usage.output_tokens: "%DYNAMIC_METADATA(io.envoy.ai_gateway:llm_output_token)%"
               gen_ai.usage.total_tokens: "%DYNAMIC_METADATA(io.envoy.ai_gateway:llm_total_token)%"
               session.id: "%DYNAMIC_METADATA(io.envoy.ai_gateway:session.id)%"
-              start_time: "%START_TIME%"
+              start_time: "%START_TIME(%Y-%m-%dT%H:%M:%S.%3fZ)%"
               method: "%REQ(:METHOD)%"
               request.path: "%REQ(:PATH)%"
               x-envoy-origin-path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
@@ -40,6 +40,8 @@ spec:
               x-request-id: "%REQ(X-REQUEST-ID)%"
               x-sub: "%REQ(X-SUB)%"
               x-user-name: "%REQ(X-NAME)%"
+              x-email: "%REQ(X-EMAIL)%"
+              x-customer-id: "%REQ(X-CUSTOMER-ID)%"
               upstream_host: "%UPSTREAM_HOST%"
               upstream_cluster: "%UPSTREAM_CLUSTER%"
               upstream_local_address: "%UPSTREAM_LOCAL_ADDRESS%"
@@ -49,10 +51,11 @@ spec:
             - type: File
               file:
                 path: /dev/stdout
+  {{- if .Values.envoy.telemetry.enabled }}
             - type: OpenTelemetry
               openTelemetry:
                 port: 4317
-                host: "{{ include "telemetry.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local"
+                host: {{ .Values.envoy.telemetry.url | required ".Values.envoy.telemetry.url is required when telemetry is turned on" | quote }}
   {{- end }}
   {{- if or .Values.envoy.resources .Values.envoy.service }}
   provider:

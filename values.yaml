@@ -17,28 +17,26 @@ envoy:
   resources:
   telemetry:
     enabled: false
-    # Lago API endpoint for event ingestion (required when telemetry is enabled)
-    lagoUrl: ""
-    # Billable metric code for ingested events (default: genai.tokens)
-    metricCode: ""
-    # Fixed Lago customer ID for all ingested events
-    customerId: ""
-    # Bearer token for authenticating with Lago (always required when telemetry is enabled)
-    bearerToken: ""
-    # OTLP receiver container settings
+    url: ""
+  metering:
+    enabled: false
+    # debug mode, log detailed request data in extension service
+    debug: false
     image:
-      repository: ghcr.io/swissdatasciencecenter/llm-serving/otlp-bridge
+      repository: ghcr.io/swissdatasciencecenter/llm-serving/envoy-extension-service
       tag: "" # defaults to .Chart.AppVersion
       pullPolicy: IfNotPresent
-    replicas: 1
+    openmeter:
+      url: ""
+      apiSecret: ""
+      featureKey: llm_usage
     resources:
       requests:
-        cpu: 100m
-        memory: 128Mi
-      limits:
         cpu: 500m
-        memory: 512Mi
-
+        memory: 500Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
 global: {}
   # imagePullSecrets:
   # tolerations:
