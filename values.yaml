@@ -10,6 +10,9 @@ envoy:
   gatewayClass:
     enabled: false
     name:
+  gateway:
+    # Add annotations to gateway, like external-dns
+    annotations: {}
   # Overrides for the proxy Envoy Gateway manages. Unset means use its defaults.
   # {annotations: {...}} also switches the proxy Service to LoadBalancer.
   service:
