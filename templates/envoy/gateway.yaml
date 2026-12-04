@@ -4,6 +4,10 @@ kind: Gateway
 metadata:
   name: {{ include "envoy.fullname" . }}
   namespace: {{ .Release.Namespace }}
+{{- if .Values.envoy.gateway.annotations }}
+  annotations:
+    {{- toYaml .Values.envoy.gateway.annotations | nindent 4 }}
+{{- end }}
 spec:
   gatewayClassName: {{ .Values.envoy.gatewayClass.name | default (include "envoy.fullname" .) }}
   listeners:
