@@ -30,11 +30,11 @@ spec:
             - name: ENVOYEXT__GRPC__PORT
               value: "9002"
             - name: ENVOYEXT__OPENMETER__URL
-              value: {{ .Values.envoy.metering.openmeter.url | quote }}
+              value: {{ .Values.envoy.metering.url | quote }}
             - name: ENVOYEXT__OPENMETER__API_SECRET
-              value: {{ .Values.envoy.metering.openmeter.apiSecret | quote }}
+              value: {{ .Values.envoy.metering.apiSecret | quote }}
             - name: ENVOYEXT__OPENMETER__FEATURE_KEY
-              value: {{ .Values.envoy.metering.openmeter.featureKey | quote }}
+              value: {{ .Values.envoy.metering.featureKey | quote }}
             - name: ENVOYEXT__DEBUG
               value: {{ .Values.envoy.metering.debug | quote }}
           ports:
