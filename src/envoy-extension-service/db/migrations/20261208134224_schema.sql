@@ -29,7 +29,7 @@ CREATE TABLE apikey (
     description text,
     user_id uuid NOT NULL REFERENCES user_account (id),
     project_id uuid REFERENCES project (id),
-    expires_at datetime NOT NULL,
+    expires_at timestamp NOT NULL,
     UNIQUE (user_id, project_id)
 );
 

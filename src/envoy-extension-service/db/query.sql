@@ -70,7 +70,18 @@ SELECT * FROM apikey
 WHERE user_id=$1;
 
 -- name: GetKey :one
-SELECT * FROM apikey
+SELECT
+    apikey.apikey,
+    apikey.expires_at,
+    user_account.name,
+    user_account.email,
+    user_account.sub,
+    user_account.customer_id as user_customer_id,
+    project.name as project_name,
+    project.customer_id as project_customer_id
+FROM apikey
+INNER JOIN user_account ON apikey.user_id = user_account.id
+LEFT JOIN project ON apikey.project_id=project.id
 WHERE apikey=$1;
 
 -- name: UpdateKey :exec

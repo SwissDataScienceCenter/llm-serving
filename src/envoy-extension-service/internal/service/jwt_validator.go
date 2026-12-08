@@ -1,0 +1,80 @@
+package service
+
+import (
+	"fmt"
+
+	"github.com/MicahParks/keyfunc/v3"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/sdsc-vllm/envoy-extension-service/internal/config"
+)
+
+type JWTValidator struct {
+	JwksUrl   string
+	Algorithm jwt.SigningMethod
+	Issuer    string
+	Keyfunc   jwt.Keyfunc
+}
+
+type Claims struct {
+	Subject    string
+	Name       string
+	Email      string
+	CustomerId string
+}
+
+func NewJWTValidator(cfg *config.Config) (*JWTValidator, error) {
+	alg := jwt.GetSigningMethod(cfg.Auth.JWKS.Algorithm)
+	if alg == nil {
+		return nil, fmt.Errorf("couldn't parse jwks algorithm")
+	}
+
+	jwks, err := keyfunc.NewDefault([]string{cfg.Auth.JWKS.Url})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create keyfunc: %w", err)
+	}
+
+	return &JWTValidator{
+		JwksUrl:   cfg.Auth.JWKS.Url,
+		Algorithm: alg,
+		Issuer:    cfg.Auth.JWKS.IssuerUrl,
+		Keyfunc:   jwks.Keyfunc,
+	}, nil
+}
+func (svc *JWTValidator) parseToken(token string) (*jwt.Token, error) {
+	return jwt.Parse(
+		token,
+		svc.Keyfunc,
+		jwt.WithValidMethods([]string{svc.Algorithm.Alg()}),
+		jwt.WithIssuer(svc.Issuer),
+	)
+}
+
+func (svc *JWTValidator) validate(tokenString string) (*Claims, error) {
+	token, err := svc.parseToken(tokenString)
+	if err != nil {
+		return nil, err
+	}
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return nil, fmt.Errorf("no claims in token")
+	}
+
+	sub, err := claims.GetSubject()
+	if err != nil {
+		return nil, err
+	}
+	var name string
+	if name, ok = claims["name"].(string); !ok || name == "" {
+		return nil, fmt.Errorf("no name in claims")
+	}
+	var email string
+	if email, ok = claims["email"].(string); !ok || email == "" {
+		return nil, fmt.Errorf("no email in claims")
+	}
+	var customer_id string
+	if customer_id, ok = claims["customer_id"].(string); !ok || customer_id == "" {
+		return nil, fmt.Errorf("no customer_id in claims")
+	}
+
+	return &Claims{Subject: sub, Name: name, Email: email, CustomerId: customer_id}, nil
+}
