@@ -1,3 +1,4 @@
+-- +goose Up
 CREATE TYPE user_role AS ENUM ('user', 'admin');
 
 CREATE TABLE user_account (
@@ -31,3 +32,11 @@ CREATE TABLE apikey (
     expires_at datetime NOT NULL,
     UNIQUE (user_id, project_id)
 );
+
+
+-- +goose Down
+DROP TABLE apikey;
+DROP TABLE project_member;
+DROP TABLE project;
+DROP TABLE user_account;
+DROP TYPE user_role;

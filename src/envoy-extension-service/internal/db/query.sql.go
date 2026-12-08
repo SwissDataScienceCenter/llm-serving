@@ -95,17 +95,18 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO user_account (
-    name, email, sub, customer_id
+    name, email, sub, role, customer_id
 ) VALUES (
-    $1, $2, $3, $4
+    $1, $2, $3, $4, $5
 )
-RETURNING id, name, email, sub, customer_id
+RETURNING id, name, email, sub, role, customer_id
 `
 
 type CreateUserParams struct {
 	Name       string
 	Email      string
 	Sub        string
+	Role       UserRole
 	CustomerID string
 }
 
@@ -114,6 +115,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (UserAcc
 		arg.Name,
 		arg.Email,
 		arg.Sub,
+		arg.Role,
 		arg.CustomerID,
 	)
 	var i UserAccount
@@ -122,6 +124,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (UserAcc
 		&i.Name,
 		&i.Email,
 		&i.Sub,
+		&i.Role,
 		&i.CustomerID,
 	)
 	return i, err
@@ -177,7 +180,7 @@ func (q *Queries) GetKey(ctx context.Context, apikey string) (Apikey, error) {
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, email, sub, customer_id FROM user_account
+SELECT id, name, email, sub, role, customer_id FROM user_account
 WHERE sub = $1 LIMIT 1
 `
 
@@ -189,6 +192,7 @@ func (q *Queries) GetUser(ctx context.Context, sub string) (UserAccount, error) 
 		&i.Name,
 		&i.Email,
 		&i.Sub,
+		&i.Role,
 		&i.CustomerID,
 	)
 	return i, err
@@ -257,7 +261,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, name, email, sub, customer_id FROM user_account
+SELECT id, name, email, sub, role, customer_id FROM user_account
 ORDER BY name
 `
 
@@ -275,6 +279,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]UserAccount, error) {
 			&i.Name,
 			&i.Email,
 			&i.Sub,
+			&i.Role,
 			&i.CustomerID,
 		); err != nil {
 			return nil, err
@@ -326,7 +331,7 @@ SET name = $2,
     email = $3,
     customer_id = $4
 WHERE id = $1
-RETURNING id, name, email, sub, customer_id
+RETURNING id, name, email, sub, role, customer_id
 `
 
 type UpdateUserParams struct {
@@ -349,6 +354,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (UserAcc
 		&i.Name,
 		&i.Email,
 		&i.Sub,
+		&i.Role,
 		&i.CustomerID,
 	)
 	return i, err

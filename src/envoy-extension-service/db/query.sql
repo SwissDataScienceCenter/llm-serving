@@ -10,7 +10,7 @@ ORDER BY name;
 INSERT INTO user_account (
     name, email, sub, role, customer_id
 ) VALUES (
-    $1, $2, $3, $4
+    $1, $2, $3, $4, $5
 )
 RETURNING *;
 
