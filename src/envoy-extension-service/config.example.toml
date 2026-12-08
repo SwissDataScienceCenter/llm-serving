@@ -11,3 +11,6 @@ port = "9002"
 url = ""
 feature_key = "llm_units"
 api_secret = ""
+
+[auth]
+enabled = false

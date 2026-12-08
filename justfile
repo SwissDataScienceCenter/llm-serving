@@ -45,7 +45,18 @@ lint:
     set -eu
     cd "{{root_dir}}"
     just helm::lint
-    for d in {{go_modules}}; do (cd "$d" && go vet ./...); done
+    cd src/envoy-extension-service
+    sqlc diff || { echo "database out of sync, run `just generate`"; exit 1; }
+    sqlc vet
+    for d in {{go_modules}}; do (cd "{{root_dir}}/$d" && go vet ./...); done
+
+# run code generation
+[group('tooling')]
+generate:
+    #!/usr/bin/env bash
+    set -eu
+    cd "{{root_dir}}/src/envoy-extension-service"
+    sqlc generate
 
 # Build the Go modules.
 [group('general')]
