@@ -11,7 +11,7 @@
       pkgs.gopls
       pkgs.sqlc
       pkgs.goose
-     ];
+    ];
     languages.go.enable = true;
   }
 ]

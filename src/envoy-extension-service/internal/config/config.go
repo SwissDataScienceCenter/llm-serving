@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/knadh/koanf/parsers/toml"
 	"github.com/knadh/koanf/providers/env/v2"
@@ -25,6 +26,24 @@ type Config struct {
 		ApiSecret  string `koanf:"api_secret"`
 		FeatureKey string `koanf:"feature_key"`
 	} `koanf:"openmeter"`
+
+	Auth struct {
+		Enabled           bool          `koanf:"enabled"`
+		DefaultExpiration time.Duration `koanf:"default_expiration"`
+		DB                struct {
+			Host     string `koanf:"host"`
+			Port     int    `koanf:"port"`
+			DBName   string `koanf:"dbname"`
+			User     string `koanf:"user"`
+			Password string `koanf:"password"`
+		} `koanf:"db"`
+
+		JWKS struct {
+			Url       string `koanf:"url"`
+			IssuerUrl string `koanf:"issuer_url"`
+			Algorithm string `koanf:"algorithm"`
+		} `koanf:"jwks"`
+	} `koanf:"auth"`
 }
 
 // Load reads configuration from an optional file and environment variables,

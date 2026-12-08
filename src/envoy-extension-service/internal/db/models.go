@@ -59,7 +59,7 @@ type Apikey struct {
 	Description pgtype.Text
 	UserID      pgtype.UUID
 	ProjectID   pgtype.UUID
-	ExpiresAt   interface{}
+	ExpiresAt   pgtype.Timestamp
 }
 
 type Project struct {

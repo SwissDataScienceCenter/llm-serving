@@ -25,7 +25,7 @@ type AddApiKeyParams struct {
 	Description pgtype.Text
 	UserID      pgtype.UUID
 	ProjectID   pgtype.UUID
-	ExpiresAt   interface{}
+	ExpiresAt   pgtype.Timestamp
 }
 
 func (q *Queries) AddApiKey(ctx context.Context, arg AddApiKeyParams) (Apikey, error) {
@@ -162,7 +162,6 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 
 const getKey = `-- name: GetKey :one
 SELECT
-    apikey.id,
     apikey.apikey,
     apikey.expires_at,
     user_account.name,
@@ -178,9 +177,8 @@ WHERE  apikey.apikey=$1
 `
 
 type GetKeyRow struct {
-	ID                pgtype.UUID
 	Apikey            string
-	ExpiresAt         interface{}
+	ExpiresAt         pgtype.Timestamp
 	Name              string
 	Email             string
 	Sub               string
@@ -193,7 +191,6 @@ func (q *Queries) GetKey(ctx context.Context, apikey string) (GetKeyRow, error) 
 	row := q.db.QueryRow(ctx, getKey, apikey)
 	var i GetKeyRow
 	err := row.Scan(
-		&i.ID,
 		&i.Apikey,
 		&i.ExpiresAt,
 		&i.Name,
@@ -228,7 +225,7 @@ WHERE apikey.id=$1
 type GetKeyByIdRow struct {
 	ID                pgtype.UUID
 	Apikey            string
-	ExpiresAt         interface{}
+	ExpiresAt         pgtype.Timestamp
 	Description       pgtype.Text
 	UserID            pgtype.UUID
 	Name              string
@@ -336,7 +333,7 @@ type GetUserKeysRow struct {
 	Description pgtype.Text
 	UserID      pgtype.UUID
 	ProjectID   pgtype.UUID
-	ExpiresAt   interface{}
+	ExpiresAt   pgtype.Timestamp
 	CustomerID  string
 }
 
@@ -455,7 +452,7 @@ WHERE id=$1
 type UpdateKeyParams struct {
 	ID          pgtype.UUID
 	Description pgtype.Text
-	ExpiresAt   interface{}
+	ExpiresAt   pgtype.Timestamp
 }
 
 func (q *Queries) UpdateKey(ctx context.Context, arg UpdateKeyParams) error {

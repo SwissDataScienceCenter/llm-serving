@@ -16,7 +16,7 @@ import (
 	envoy_service_proc_v3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
 	envoy_type_v3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
 	om "github.com/openmeterio/openmeter/api/client/go"
-	"github.com/sdsc-vllm/envoy-extension-service/internal/config"
+	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/config"
 )
 
 const (
