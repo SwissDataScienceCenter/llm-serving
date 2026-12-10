@@ -40,7 +40,8 @@ func main() {
 		log.Fatalf("listening on %s: %v", addr, err)
 	}
 
-	gs, err := server.New(cfg)
+	gs, cleanup, err := server.New(cfg)
+	defer cleanup()
 	if err != nil {
 		log.Fatalf("could not create server: %v", err)
 	}

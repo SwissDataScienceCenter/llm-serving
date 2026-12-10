@@ -11,3 +11,19 @@ port = "9002"
 url = ""
 feature_key = "llm_units"
 api_secret = ""
+
+[auth]
+enabled = false
+default_expiration = "365d"
+
+[auth.db]
+host = ""
+port = 5432
+dbname = ""
+user = ""
+password = ""
+
+[auth.jwks]
+url = ""
+issuer_url = ""
+algorithm = "RS256"

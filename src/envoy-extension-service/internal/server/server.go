@@ -6,6 +6,7 @@ import (
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
+	envoy_service_auth_v3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	envoy_service_proc_v3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
 
 	"github.com/sdsc-vllm/envoy-extension-service/internal/config"
@@ -13,8 +14,9 @@ import (
 )
 
 // New returns a gRPC server with all extension services registered.
-func New(cfg *config.Config) (*grpc.Server, error) {
+func New(cfg *config.Config) (*grpc.Server, func(), error) {
 	gs := grpc.NewServer()
+	var cleanups []func()
 
 	// gRPC health service, used by load balancers / readiness probes.
 	hs := health.NewServer()
@@ -23,9 +25,24 @@ func New(cfg *config.Config) (*grpc.Server, error) {
 
 	meteringSvc, err := service.NewExternalProcessorMeteringService(cfg)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	envoy_service_proc_v3.RegisterExternalProcessorServer(gs, meteringSvc)
 
-	return gs, nil
+	if cfg.Auth.Enabled {
+		authSvc, err := service.NewAuthService(cfg)
+		if err != nil {
+			return nil, nil, err
+		}
+		envoy_service_auth_v3.RegisterAuthorizationServer(gs, authSvc)
+		cleanups = append(cleanups, authSvc.Cleanup)
+	}
+
+	return gs, func() { runCleanups(cleanups) }, nil
+}
+
+func runCleanups(fs []func()) {
+	for _, f := range fs {
+		f()
+	}
 }

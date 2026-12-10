@@ -7,7 +7,11 @@
 [
   {
     name = "go";
-    packages = [ pkgs.gopls ];
+    packages = [
+      pkgs.gopls
+      pkgs.sqlc
+      pkgs.goose
+    ];
     languages.go.enable = true;
   }
 ]
