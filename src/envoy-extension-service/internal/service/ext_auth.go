@@ -51,7 +51,7 @@ func (a *CustomAuthService) Cleanup() {
 
 // Envoy auth check endpoint
 func (a *CustomAuthService) Check(
-	_ context.Context,
+	ctx context.Context,
 	req *envoy_service_auth_v3.CheckRequest,
 ) (*envoy_service_auth_v3.CheckResponse, error) {
 	authorization := req.Attributes.Request.Http.Headers["authorization"]
@@ -62,7 +62,7 @@ func (a *CustomAuthService) Check(
 
 	if len(extracted) == 2 && extracted[0] == "Bearer" {
 		if strings.HasPrefix(extracted[1], "sdsc-") {
-			return a.handleApiKey(extracted[1]), nil
+			return a.handleApiKey(ctx, extracted[1]), nil
 		} else {
 			return a.handleJWT(extracted[1]), nil
 		}
@@ -72,9 +72,9 @@ func (a *CustomAuthService) Check(
 }
 
 // Check api key in DB
-func (a *CustomAuthService) handleApiKey(key string) *envoy_service_auth_v3.CheckResponse {
+func (a *CustomAuthService) handleApiKey(ctx context.Context, key string) *envoy_service_auth_v3.CheckResponse {
 	q := db.New(a.pool)
-	k, err := q.GetKey(context.Background(), key)
+	k, err := q.GetKey(ctx, key)
 	if err != nil {
 		return unauthResponse("unknown key")
 	}

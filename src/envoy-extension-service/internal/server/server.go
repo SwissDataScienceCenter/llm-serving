@@ -2,6 +2,8 @@
 package server
 
 import (
+	"context"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -15,7 +17,17 @@ import (
 
 // New returns a gRPC server with all extension services registered.
 func New(cfg *config.Config) (*grpc.Server, func(), error) {
-	gs := grpc.NewServer()
+	var gs *grpc.Server
+	if cfg.Auth.Enabled {
+		v, err := service.NewJWTValidator(cfg)
+		if err != nil {
+			return nil, nil, err
+		}
+		authInteceptor := AuthUnaryServerInterceptor(v)
+		gs = grpc.NewServer(grpc.UnaryInterceptor(authInteceptor))
+	} else {
+		gs = grpc.NewServer()
+	}
 	var cleanups []func()
 
 	// gRPC health service, used by load balancers / readiness probes.
@@ -44,5 +56,26 @@ func New(cfg *config.Config) (*grpc.Server, func(), error) {
 func runCleanups(fs []func()) {
 	for _, f := range fs {
 		f()
+	}
+}
+
+func AuthUnaryServerInterceptor(validator *service.JWTValidator) grpc.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		req any,
+		info *grpc.UnaryServerInfo,
+		handler grpc.UnaryHandler,
+	) (any, error) {
+		var err error
+
+		if info.Server == "envoy_auth_proxy.Management" {
+			// only perform auth on management endpoints
+			ctx, err = validator.AuthFunc()(ctx)
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		return handler(ctx, req)
 	}
 }
