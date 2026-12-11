@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package management;
+
+import "management/messages/create_key_request.proto";
+import "management/messages/create_key_response.proto";
+import "management/messages/revoke_key_request.proto";
+import "management/messages/revoke_key_response.proto";
+import "management/messages/list_keys_request.proto";
+import "management/messages/list_keys_response.proto";
+import "management/messages/list_projects_request.proto";
+import "management/messages/list_projects_response.proto";
+
+option go_package = "github.com/swissdatasciencecenter/llm-serving/src/envoy-extension-service/proto/management";
+
+service ManagementService{
+  rpc ListApiKeys(management.messages.ListKeysRequest) returns (management.messages.ListKeysResponse);
+  rpc CreateKey(management.messages.CreateKeyRequest) returns (management.messages.CreateKeyResponse);
+  rpc RevokeKey(management.messages.RevokeKeyRequest) returns (management.messages.RevokeKeyResponse);
+  rpc ListProjects(management.messages.ListProjectsRequest) returns (management.messages.ListProjectsResponse);
+}

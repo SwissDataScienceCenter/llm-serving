@@ -1,0 +1,13 @@
+
+syntax = "proto3";
+
+package management.messages;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/swissdatasciencecenter/llm-serving/src/envoy-extension-service/proto/management/messages";
+
+message RevokeKeyRequest {
+  string key = 1;
+}
+

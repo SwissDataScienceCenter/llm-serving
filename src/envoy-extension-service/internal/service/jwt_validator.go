@@ -1,12 +1,17 @@
 package service
 
 import (
+	"context"
 	"fmt"
+	"strings"
 
 	"github.com/MicahParks/keyfunc/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/sdsc-vllm/envoy-extension-service/internal/config"
+	"google.golang.org/grpc/metadata"
 )
+
+type AuthFunc func(ctx context.Context) (context.Context, error)
 
 type JWTValidator struct {
 	JwksUrl   string
@@ -77,4 +82,38 @@ func (svc *JWTValidator) validate(tokenString string) (*Claims, error) {
 	}
 
 	return &Claims{Subject: sub, Name: name, Email: email, CustomerId: customer_id}, nil
+}
+
+func (svc *JWTValidator) AuthFunc() AuthFunc {
+	return func(ctx context.Context) (context.Context, error) {
+		tokenString, err := extractToken(ctx)
+		if err != nil {
+			return nil, err
+		}
+		_, err = svc.validate(tokenString)
+		if err != nil {
+			return ctx, err
+		}
+
+		return ctx, nil
+	}
+}
+
+func extractToken(ctx context.Context) (string, error) {
+	var token string
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return "", fmt.Errorf("couldn't get metadata from request")
+	}
+	authMetaData := md.Get("authorization")
+	if len(authMetaData) == 0 {
+		return "", fmt.Errorf("no authorization header found in request")
+	} else {
+		token = strings.TrimPrefix(authMetaData[0], "Bearer ")
+	}
+	if token == "" {
+		return token, fmt.Errorf("no Bearer token found in authorization header")
+	}
+
+	return token, nil
 }

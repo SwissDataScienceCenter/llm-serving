@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package management.messages;
+
+
+option go_package = "github.com/swissdatasciencecenter/llm-serving/src/envoy-extension-service/proto/management/messages";
+
+message ListKeysRequest {
+}

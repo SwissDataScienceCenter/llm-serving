@@ -71,6 +71,7 @@ WHERE user_id=$1;
 
 -- name: GetKey :one
 SELECT
+    apikey.id,
     apikey.apikey,
     apikey.expires_at,
     user_account.name,
