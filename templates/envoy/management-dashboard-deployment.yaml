@@ -1,0 +1,54 @@
+{{- if and .Values.envoy.enabled .Values.envoy.dashboard.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "envoy.fullname" . }}-dashboard
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app: management-dashboard
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.envoy.dashboard.replicas | default 1 }}
+  selector:
+    matchLabels:
+      app: management-dashboard
+  template:
+    metadata:
+      labels:
+        app: management-dashboard
+    spec:
+      containers:
+        - name: dashboard
+          image: {{ .Values.envoy.dashboard.image.repository | default "ghcr.io/swissdatasciencecenter/llm-serving/management-dashboard" }}:{{ .Values.envoy.dashboard.image.tag | default .Chart.AppVersion }}
+          imagePullPolicy: {{ .Values.envoy.dashboard.image.pullPolicy | default "IfNotPresent" }}
+          env:
+            - name: PORT
+              value: "8080"
+            - name: GRPC_ADDRESS
+              value: "{{ include "envoy.fullname" . }}-extension-service:9002"
+            - name: OIDC_ISSUER
+              value: {{ include "authentik.providerUrl" . | quote }}
+            - name: OIDC_CLIENT_ID
+              value: {{ .Values.envoy.dashboard.oidc.clientId | quote }}
+            - name: OIDC_CLIENT_SECRET
+              value: {{ .Values.envoy.dashboard.oidc.clientSecret | quote }}
+            - name: OIDC_REDIRECT_URI
+              value: "https://dashboard.{{ .Values.envoy.baseDomain }}/auth/callback"
+            - name: COOKIE_NAME
+              value: {{ .Values.envoy.dashboard.cookieName | default "dashboard_session" | quote }}
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+          resources:
+            {{- toYaml .Values.envoy.dashboard.resources | nindent 12 }}
+{{- end }}

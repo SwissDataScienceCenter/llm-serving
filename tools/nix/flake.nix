@@ -47,7 +47,9 @@
           # inherit from nixpkgs
           pkgs = nixpkgs.legacyPackages.${system};
 
-          baseTools = with pkgs; [
+          baseTools = let
+            pnpm = pkgs.pnpm_10;
+          in with pkgs; [
             bash
             coreutils
             curl
@@ -64,6 +66,10 @@
             prettier
             shfmt
             shellcheck
+            # Node toolchain for the management dashboard (also needed by CI's
+            # `just lint`/`just build`, which run pnpm against the dashboard).
+            nodejs_22
+            (pnpm.override { nodejs = nodejs_22; })
             (callPackage ./packages/helmfmt.nix { helmfmt-src = inputs.helmfmt-src; })
           ];
           devTools = with pkgs; [

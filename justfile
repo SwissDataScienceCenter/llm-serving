@@ -6,6 +6,7 @@ flake_dir := root_dir / "tools/nix"
 output_dir := root_dir / ".output"
 build_dir := output_dir / "build"
 go_modules := "src/init src/envoy-extension-service"
+dashboard := "src/management-dashboard"
 
 # Manage nix environment.
 [group('modules')]
@@ -49,6 +50,8 @@ lint:
     sqlc diff || { echo "database out of sync, run `just generate`"; exit 1; }
     sqlc vet
     for d in {{go_modules}}; do (cd "{{root_dir}}/$d" && go vet ./...); done
+    cd "{{root_dir}}/{{dashboard}}"
+    pnpm run typecheck
 
 # run code generation
 [group('tooling')]
@@ -68,6 +71,9 @@ build *args:
         echo "building $d"
         go build -v -o "{{build_dir}}/$(basename "$d")" . 
     done
+    cd "{{root_dir}}/{{dashboard}}"
+    echo "building management-dashboard"
+    pnpm run build
 
 # Clean up generated files.
 [group('general')]

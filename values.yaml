@@ -18,6 +18,24 @@ envoy:
   service:
   # {requests: {...}, limits: {...}} for the proxy container.
   resources:
+  dashboard:
+    enabled: false
+    replicas: 1
+    image:
+      repository: ghcr.io/swissdatasciencecenter/llm-serving/management-dashboard
+      tag: "" # defaults to .Chart.AppVersion
+      pullPolicy: IfNotPresent
+    oidc:
+      clientId:
+      clientSecret:
+    cookieName: dashboard_session
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
   telemetry:
     enabled: false
     url: ""
@@ -163,6 +181,13 @@ authentik:
     accessCodeValidity: "minutes=10"
     accessTokenValidity: "hours=8"
     refreshTokenValidity: "days=365"
+  dashboardOidc:
+    name: vllm-dashboard
+    clientId:
+    clientSecret:
+    accessCodeValidity: "minutes=10"
+    accessTokenValidity: "hours=8"
+    refreshTokenValidity: "days=30"
   serviceAccount:
     # Gates the authentik-remote-cluster subchart (aliased `serviceAccount` in the
     # authentik chart's dependencies), which would bind the worker to a Role granting

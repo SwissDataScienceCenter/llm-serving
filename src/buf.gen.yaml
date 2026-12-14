@@ -8,11 +8,14 @@ plugins:
     out: envoy-extension-service/internal/proto
     opt:
       - paths=source_relative
-  - remote: buf.build/community/stephenh-ts-proto
+  - local: management-dashboard/node_modules/.bin/protoc-gen-ts_proto
+    strategy: all
     out: management-dashboard/src/generated
     opt:
       - outputServices=nice-grpc
       - outputServices=generic-definitions
+      - esModuleInterop=true
+      - env=node
       - useExactTypes=false
 inputs:
   - directory: proto
