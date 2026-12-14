@@ -4,6 +4,7 @@ config.toml
 .devenv/
 .direnv/
 .output/
+.pnpm-store/
 
 # agentic setup
 .agents/

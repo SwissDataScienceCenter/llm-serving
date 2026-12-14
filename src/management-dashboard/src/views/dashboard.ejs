@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API Keys</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f3f2f7;
+      --heading: #26235c;
+      --accent: #5561a6;
+      --text: #000000;
+      --muted: #858585;
+      --border: #d4d4d4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #26235c, #34346e);
+      color: #fff;
+      padding: 2rem 2.5rem;
+    }
+    header h1 { margin: 0; font-size: 1.6rem; }
+    header p { margin: 0.4rem 0 0; color: #d3d8f0; }
+    main { padding: 2rem 2.5rem; max-width: 960px; }
+    h2 { color: var(--heading); font-size: 1.2rem; }
+    .section { margin-bottom: 2.5rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    th, td { text-align: left; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 0.85rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    .empty { color: var(--muted); font-style: italic; padding: 1rem; }
+    form.inline { display: inline; }
+    button, .btn {
+      font: inherit;
+      padding: 0.5rem 1rem;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+    }
+    button.danger { background: #ef4444; }
+    button:hover, .btn:hover { opacity: 0.9; }
+    .muted { color: var(--muted); }
+    .card {
+      background: var(--surface);
+      border-radius: 4px;
+      padding: 1.25rem 1.5rem;
+      max-width: 480px;
+    }
+    label { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.9rem; }
+    input, select {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font: inherit;
+      margin-bottom: 1rem;
+    }
+    .flash { padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1.5rem; }
+    .flash.error { background: #fcebeb; color: #791f1f; }
+    .flash.success { background: #eaf3de; color: #27500a; }
+    footer { padding: 1rem 2.5rem; color: var(--muted); font-size: 0.85rem; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LLM Serving · API Keys</h1>
+    <p><%= user.name %> (<%= user.email %>)</p>
+  </header>
+  <main>
+    <% if (flash) { %>
+      <div class="flash <%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <section class="section">
+      <h2>Projects</h2>
+      <% if (projects.length === 0) { %>
+        <p class="empty">No projects available.</p>
+      <% } else { %>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Customer</th><th>ID</th></tr>
+          </thead>
+          <tbody>
+            <% for (const project of projects) { %>
+              <tr>
+                <td><%= project.name %></td>
+                <td class="muted"><%= project.customerId %></td>
+                <td class="muted"><%= project.id %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      <% } %>
+    </section>
+
+    <section class="section">
+      <h2>Create a key</h2>
+      <form method="POST" action="/keys" class="card">
+        <label for="description">Description</label>
+        <input id="description" name="description" type="text" required maxlength="200" />
+        <label for="expires_at">Expires at</label>
+        <input id="expires_at" name="expires_at" type="datetime-local" />
+        <label for="project_id">Project (optional)</label>
+        <select id="project_id" name="project_id">
+          <option value="">Personal key</option>
+          <% for (const project of projects) { %>
+            <option value="<%= project.id %>"><%= project.name %></option>
+          <% } %>
+        </select>
+        <button type="submit">Create key</button>
+      </form>
+    </section>
+
+    <section class="section">
+      <h2>Your keys</h2>
+      <% if (keys.length === 0) { %>
+        <p class="empty">You have no API keys yet.</p>
+      <% } else { %>
+        <table>
+          <thead>
+            <tr><th>Description</th><th>Expires</th><th>Project</th><th></th></tr>
+          </thead>
+          <tbody>
+            <% for (const key of keys) { %>
+              <tr>
+                <td><%= key.description %></td>
+                <td class="muted"><%= key.expiresAt ? new Date(key.expiresAt).toLocaleString() : 'never' %></td>
+                <td class="muted"><%= key.projectId || 'personal' %></td>
+                <td>
+                  <form method="POST" action="/keys/<%= key.id %>/revoke" class="inline"
+                        onsubmit="return confirm('Revoke this key? This cannot be undone.');">
+                    <button type="submit" class="danger">Revoke</button>
+                  </form>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      <% } %>
+    </section>
+  </main>
+  <footer>
+    <form method="POST" action="/logout" class="inline">
+      <button type="submit" class="btn" style="background:transparent;color:var(--accent);border:1px solid var(--accent);">Sign out</button>
+    </form>
+  </footer>
+</body>
+</html>
