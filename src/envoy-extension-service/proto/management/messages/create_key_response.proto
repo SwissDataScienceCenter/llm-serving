@@ -6,6 +6,7 @@ package management.messages;
 option go_package = "github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/proto/management/messages";
 
 message CreateKeyResponse {
+  string key = 1;
 }
 
 

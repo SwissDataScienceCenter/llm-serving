@@ -1,4 +1,4 @@
-# sdsc-vllm
+# SDSC LLM Serving stack
 
 Helm chart to deploy VLLM and envoy on Kubernetes
 

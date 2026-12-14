@@ -162,6 +162,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 
 const getKey = `-- name: GetKey :one
 SELECT
+    apikey.id,
     apikey.apikey,
     apikey.expires_at,
     user_account.name,
@@ -177,6 +178,7 @@ WHERE  apikey.apikey=$1
 `
 
 type GetKeyRow struct {
+	ID                pgtype.UUID
 	Apikey            string
 	ExpiresAt         pgtype.Timestamp
 	Name              string
@@ -191,6 +193,7 @@ func (q *Queries) GetKey(ctx context.Context, apikey string) (GetKeyRow, error) 
 	row := q.db.QueryRow(ctx, getKey, apikey)
 	var i GetKeyRow
 	err := row.Scan(
+		&i.ID,
 		&i.Apikey,
 		&i.ExpiresAt,
 		&i.Name,

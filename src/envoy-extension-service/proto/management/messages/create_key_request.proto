@@ -8,8 +8,7 @@ import "google/protobuf/timestamp.proto";
 option go_package = "github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/proto/management/messages";
 
 message CreateKeyRequest {
-  string key = 1;
-  string description = 2;
-  google.protobuf.Timestamp  expires_at = 3;
-  optional string project_id = 4;
+  string description = 1;
+  google.protobuf.Timestamp  expires_at = 2;
+  optional string project_id = 3;
 }

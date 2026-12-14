@@ -24,10 +24,9 @@ const (
 
 type CreateKeyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	ProjectId     *string                `protobuf:"bytes,4,opt,name=project_id,json=projectId,proto3,oneof" json:"project_id,omitempty"`
+	Description   string                 `protobuf:"bytes,1,opt,name=description,proto3" json:"description,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	ProjectId     *string                `protobuf:"bytes,3,opt,name=project_id,json=projectId,proto3,oneof" json:"project_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -62,13 +61,6 @@ func (*CreateKeyRequest) Descriptor() ([]byte, []int) {
 	return file_management_messages_create_key_request_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *CreateKeyRequest) GetKey() string {
-	if x != nil {
-		return x.Key
-	}
-	return ""
-}
-
 func (x *CreateKeyRequest) GetDescription() string {
 	if x != nil {
 		return x.Description
@@ -94,14 +86,13 @@ var File_management_messages_create_key_request_proto protoreflect.FileDescripto
 
 const file_management_messages_create_key_request_proto_rawDesc = "" +
 	"\n" +
-	",management/messages/create_key_request.proto\x12\x13management.messages\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb4\x01\n" +
-	"\x10CreateKeyRequest\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x129\n" +
+	",management/messages/create_key_request.proto\x12\x13management.messages\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa2\x01\n" +
+	"\x10CreateKeyRequest\x12 \n" +
+	"\vdescription\x18\x01 \x01(\tR\vdescription\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\"\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\"\n" +
 	"\n" +
-	"project_id\x18\x04 \x01(\tH\x00R\tprojectId\x88\x01\x01B\r\n" +
+	"project_id\x18\x03 \x01(\tH\x00R\tprojectId\x88\x01\x01B\r\n" +
 	"\v_project_idBjZhgithub.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/proto/management/messagesb\x06proto3"
 
 var (

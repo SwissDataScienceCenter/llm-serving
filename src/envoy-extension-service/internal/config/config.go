@@ -30,6 +30,7 @@ type Config struct {
 	Auth struct {
 		Enabled           bool          `koanf:"enabled"`
 		DefaultExpiration time.Duration `koanf:"default_expiration"`
+		KeyPrefix         string        `koanf:"key_prefix"`
 		DB                struct {
 			Host     string `koanf:"host"`
 			Port     int    `koanf:"port"`
@@ -74,4 +75,16 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("unmarshalling config: %w", err)
 	}
 	return &cfg, nil
+}
+
+func (c *Config) ConnStr() string {
+	return fmt.Sprintf(
+		"host=%s port=%d dbname=%s user=%s password=%s sslmode=disable",
+		c.Auth.DB.Host,
+		c.Auth.DB.Port,
+		c.Auth.DB.DBName,
+		c.Auth.DB.User,
+		c.Auth.DB.Password,
+	)
+
 }

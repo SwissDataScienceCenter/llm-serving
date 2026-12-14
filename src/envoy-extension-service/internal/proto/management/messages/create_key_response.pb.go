@@ -23,6 +23,7 @@ const (
 
 type CreateKeyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -57,12 +58,20 @@ func (*CreateKeyResponse) Descriptor() ([]byte, []int) {
 	return file_management_messages_create_key_response_proto_rawDescGZIP(), []int{0}
 }
 
+func (x *CreateKeyResponse) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
 var File_management_messages_create_key_response_proto protoreflect.FileDescriptor
 
 const file_management_messages_create_key_response_proto_rawDesc = "" +
 	"\n" +
-	"-management/messages/create_key_response.proto\x12\x13management.messages\"\x13\n" +
-	"\x11CreateKeyResponseBjZhgithub.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/proto/management/messagesb\x06proto3"
+	"-management/messages/create_key_response.proto\x12\x13management.messages\"%\n" +
+	"\x11CreateKeyResponse\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03keyBjZhgithub.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/proto/management/messagesb\x06proto3"
 
 var (
 	file_management_messages_create_key_response_proto_rawDescOnce sync.Once

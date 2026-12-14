@@ -12,6 +12,7 @@ import (
 	envoy_service_proc_v3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
 
 	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/config"
+	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/proto/management"
 	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/service"
 )
 
@@ -48,6 +49,13 @@ func New(cfg *config.Config) (*grpc.Server, func(), error) {
 		}
 		envoy_service_auth_v3.RegisterAuthorizationServer(gs, authSvc)
 		cleanups = append(cleanups, authSvc.Cleanup)
+
+		managementSvc, err := service.NewKeyManagementService(cfg)
+		if err != nil {
+			return nil, nil, err
+		}
+		management.RegisterManagementServiceServer(gs, managementSvc)
+		cleanups = append(cleanups, managementSvc.Cleanup)
 	}
 
 	return gs, func() { runCleanups(cleanups) }, nil
@@ -68,7 +76,7 @@ func AuthUnaryServerInterceptor(validator *service.JWTValidator) grpc.UnaryServe
 	) (any, error) {
 		var err error
 
-		if info.Server == "envoy_auth_proxy.Management" {
+		if info.Server == management.ManagementService_ServiceDesc.ServiceName {
 			// only perform auth on management endpoints
 			ctx, err = validator.AuthFunc()(ctx)
 			if err != nil {

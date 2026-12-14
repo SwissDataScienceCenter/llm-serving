@@ -13,6 +13,8 @@ import (
 
 type AuthFunc func(ctx context.Context) (context.Context, error)
 
+type claimsKey struct{}
+
 type JWTValidator struct {
 	JwksUrl   string
 	Algorithm jwt.SigningMethod
@@ -90,10 +92,12 @@ func (svc *JWTValidator) AuthFunc() AuthFunc {
 		if err != nil {
 			return nil, err
 		}
-		_, err = svc.validate(tokenString)
+		claims, err := svc.validate(tokenString)
 		if err != nil {
 			return ctx, err
 		}
+
+		ctx = context.WithValue(ctx, claimsKey{}, claims)
 
 		return ctx, nil
 	}
@@ -116,4 +120,12 @@ func extractToken(ctx context.Context) (string, error) {
 	}
 
 	return token, nil
+}
+
+func GetClaims(ctx context.Context) (*Claims, error) {
+	claims, ok := ctx.Value(claimsKey{}).(Claims)
+	if !ok {
+		return nil, fmt.Errorf("couldn't find sub in jwt")
+	}
+	return &claims, nil
 }
