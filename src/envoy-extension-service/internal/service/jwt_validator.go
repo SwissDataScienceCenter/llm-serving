@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -22,11 +23,18 @@ type JWTValidator struct {
 	Keyfunc   jwt.Keyfunc
 }
 
+type ProjectClaim struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	CustomerId string `json:"customer_id"`
+}
+
 type Claims struct {
 	Subject    string
 	Name       string
 	Email      string
 	CustomerId string
+	Projects   []ProjectClaim
 }
 
 func NewJWTValidator(cfg *config.Config) (*JWTValidator, error) {
@@ -82,8 +90,12 @@ func (svc *JWTValidator) validate(tokenString string) (*Claims, error) {
 	if customer_id, ok = claims["customer_id"].(string); !ok || customer_id == "" {
 		return nil, fmt.Errorf("no customer_id in claims")
 	}
+	projects, err := projectsFromClaims(claims)
+	if err != nil {
+		return nil, fmt.Errorf("couldn't load project data from claims")
+	}
 
-	return &Claims{Subject: sub, Name: name, Email: email, CustomerId: customer_id}, nil
+	return &Claims{Subject: sub, Name: name, Email: email, CustomerId: customer_id, Projects: projects}, nil
 }
 
 func (svc *JWTValidator) AuthFunc() AuthFunc {
@@ -120,6 +132,22 @@ func extractToken(ctx context.Context) (string, error) {
 	}
 
 	return token, nil
+}
+
+func projectsFromClaims(claims jwt.MapClaims) ([]ProjectClaim, error) {
+	raw, ok := claims["projects"]
+	if !ok {
+		return nil, nil
+	}
+	buf, err := json.Marshal(raw)
+	if err != nil {
+		return nil, err
+	}
+	var projects []ProjectClaim
+	if err := json.Unmarshal(buf, &projects); err != nil {
+		return nil, err
+	}
+	return projects, nil
 }
 
 func GetClaims(ctx context.Context) (*Claims, error) {

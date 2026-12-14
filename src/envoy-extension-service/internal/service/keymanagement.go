@@ -211,7 +211,61 @@ func getOrCreateUser(ctx context.Context, q *db.Queries) (*db.UserAccount, error
 			return nil, err
 		}
 	}
+	err = syncProjects(ctx, &u, claims, q)
+	if err != nil {
+		return nil, err
+	}
 	return &u, nil
+}
+
+func syncProjects(ctx context.Context, u *db.UserAccount, claims *Claims, q *db.Queries) error {
+
+	userProjects, err := q.GetMemberProjects(ctx, u.ID)
+	if err != nil {
+		return status.Errorf(codes.Internal, "couldn't query user projects: %v", err)
+	}
+	existingLinks := make(map[pgtype.UUID]struct{}, len(userProjects))
+	for _, u := range userProjects {
+		existingLinks[u.ProjectID] = struct{}{}
+	}
+
+	for _, p := range claims.Projects {
+		dbp, err := q.UpsertProject(ctx, db.UpsertProjectParams{
+			SourceID:   p.ID,
+			Name:       p.Name,
+			CustomerID: p.CustomerId,
+		})
+		if err != nil {
+			return status.Errorf(codes.Internal, "couldn't upsert new project: %v", err)
+		}
+
+		if _, found := existingLinks[dbp.ID]; !found {
+			// add user as project member
+			err := q.AddProjectMember(ctx, db.AddProjectMemberParams{
+				ProjectID: dbp.ID,
+				UserID:    u.ID,
+			})
+			if err != nil {
+				return status.Errorf(codes.Internal, "couldn't link user to project: %v", err)
+			}
+		} else {
+			delete(existingLinks, dbp.ID)
+		}
+	}
+
+	// remove leftover links that don't extist anymore
+	for k := range existingLinks {
+		err := q.RemoveProjectMember(ctx, db.RemoveProjectMemberParams{
+			UserID:    u.ID,
+			ProjectID: k,
+		})
+		if err != nil {
+			return status.Errorf(codes.Internal, "couldn't delete user project link: %v", err)
+		}
+	}
+
+	return nil
+
 }
 
 func generateApiKey(prefix string) (string, error) {

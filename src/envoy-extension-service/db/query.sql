@@ -26,17 +26,31 @@ RETURNING *;
 DELETE FROM user_account
 WHERE id = $1;
 
--- name: CreateProject :one
+-- name: UpsertProject :one
 INSERT INTO project (
-    name, description, customer_id
+    source_id, name,  customer_id
 ) VALUES (
     $1, $2, $3
 )
+ON CONFLICT (source_id)
+DO UPDATE SET name=$2, customer_id=$3
 RETURNING *;
+
+-- name: GetProject :one
+SELECT *
+FROM project
+WHERE source_id=$1;
 
 -- name: ListProjects :many
 SELECT * FROM project
 ORDER BY name;
+
+-- name: UpdateProject :one
+UPDATE project
+SET name=$2,
+    customer_id=$3
+WHERE id=$1
+RETURNING *;
 
 -- name: DeleteProject :exec
 SELECT * FROM project
@@ -47,7 +61,8 @@ INSERT INTO project_member (
     project_id, user_id
 ) VALUES (
     $1, $2
-);
+)
+ON CONFLICT (project_id, user_id) DO NOTHING;
 
 -- name: RemoveProjectMember :exec
 DELETE FROM project_member
@@ -57,7 +72,6 @@ WHERE project_id = $1 AND user_id = $2;
 SELECT
     project_member.project_id,
     project.name,
-    project.description,
     project.customer_id
 FROM project_member
 INNER JOIN project ON project.id=project_member.project_id

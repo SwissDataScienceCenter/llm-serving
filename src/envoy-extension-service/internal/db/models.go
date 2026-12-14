@@ -63,10 +63,10 @@ type Apikey struct {
 }
 
 type Project struct {
-	ID          pgtype.UUID
-	Name        string
-	Description pgtype.Text
-	CustomerID  string
+	ID         pgtype.UUID
+	SourceID   string
+	Name       string
+	CustomerID string
 }
 
 type ProjectMember struct {
