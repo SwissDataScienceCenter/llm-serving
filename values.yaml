@@ -7,6 +7,48 @@ envoy:
     jwksUri:
     # `iss` to require. Derived from authentik by default; required when jwksUri is set.
     issuer:
+    # JWT signing algorithm. The gateway SecurityPolicy detects it from the JWKS;
+    # the extension service's external authorization (ext-auth) service needs it
+    # explicitly when apikeys is enabled. Authentik signs with RS256.
+    algorithm: RS256
+    # Token/API-key auth. When disabled, the models SecurityPolicy verifies JWTs
+    # itself (as before). When enabled, it delegates to the extension service's
+    # ext-auth service, which also serves the management dashboard's key management.
+    apikeys:
+      enabled: false
+      # Management dashboard. Deployed whenever apikeys is enabled; no separate flag.
+      dashboard:
+        replicas: 1
+        image:
+          repository: ghcr.io/swissdatasciencecenter/llm-serving/management-dashboard
+          tag: "" # defaults to .Chart.AppVersion
+          pullPolicy: IfNotPresent
+        oidc:
+          clientId:
+          clientSecret:
+        cookieName: dashboard_session
+        defaultExpirationDays: 365
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 128Mi
+      # Postgres holding API keys and synced projects. A separate instance from
+      # openwebui's; set where the chart is used, same shape as openwebui.postgres.
+      postgres:
+        host:
+        port: 5432
+        database: vllm-management
+        user: vllm-management
+        # Existing secret holding the role's password under the key "password".
+        passwordSecret:
+          name:
+      # Prefix distinguishing issued API keys from JWTs in the Authorization header.
+      keyPrefix: llm_
+      # Validity of issued API keys (Go duration, e.g. "8760h").
+      defaultExpiration: "8760h"
   gatewayClass:
     enabled: false
     name:
@@ -18,25 +60,6 @@ envoy:
   service:
   # {requests: {...}, limits: {...}} for the proxy container.
   resources:
-  dashboard:
-    enabled: false
-    replicas: 1
-    image:
-      repository: ghcr.io/swissdatasciencecenter/llm-serving/management-dashboard
-      tag: "" # defaults to .Chart.AppVersion
-      pullPolicy: IfNotPresent
-    oidc:
-      clientId:
-      clientSecret:
-    cookieName: dashboard_session
-    defaultExpirationDays: 365
-    resources:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-      limits:
-        cpu: 250m
-        memory: 128Mi
   telemetry:
     enabled: false
     url: ""

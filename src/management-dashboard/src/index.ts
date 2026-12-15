@@ -14,11 +14,11 @@ import express, {
   type Response,
 } from "express";
 
-import { loadConfig } from './config';
-import { SessionStore } from './session';
-import { Oidc, generatePkce, generateState } from './auth';
-import { createManagementClient } from './grpc';
-import type { Session } from './session';
+import { loadConfig } from "./config";
+import { SessionStore } from "./session";
+import { Oidc, generatePkce, generateState } from "./auth";
+import { createManagementClient } from "./grpc";
+import type { Session } from "./session";
 
 // Format a Date as a local YYYY-MM-DD string (for the <input type=date> value).
 const localDate = (d: Date): string => {
@@ -201,15 +201,21 @@ async function main(): Promise<void> {
   app.post("/keys", requireSession, async (req, res, next) => {
     const session = (res.locals.auth as { session: Session }).session;
     const { description, expires_at, project_id } = req.body;
-    const expiresAt = expires_at ? new Date(`${expires_at}T00:00:00`) : undefined;
-    const request: Record<string, unknown> = { description: description ?? '' };
+    const expiresAt = expires_at
+      ? new Date(`${expires_at}T00:00:00`)
+      : undefined;
+    const request: Record<string, unknown> = { description: description ?? "" };
     if (expiresAt) request.expiresAt = expiresAt;
     if (project_id) request.projectId = project_id;
     try {
       const response = await client.createKey(request as any, { session });
       // Show the newly created key once, since the API never returns it again.
-      session.flash = { type: 'success', message: 'Key created', key: response.key };
-      return res.redirect('/');
+      session.flash = {
+        type: "success",
+        message: "Key created",
+        key: response.key,
+      };
+      return res.redirect("/");
     } catch (err) {
       console.error("create key failed:", err);
       session.flash = { type: "error", message: errorMessage(err) };
