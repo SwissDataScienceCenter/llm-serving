@@ -54,6 +54,7 @@ lint:
     sqlc vet
     for d in {{go_modules}}; do (cd "{{root_dir}}/$d" && go vet ./...); done
     cd "{{root_dir}}/{{dashboard}}"
+    pnpm install
     pnpm run typecheck
 
 # run code generation
@@ -76,6 +77,7 @@ build *args:
     done
     cd "{{root_dir}}/{{dashboard}}"
     echo "building management-dashboard"
+    pnpm install
     pnpm run build
 
 # Clean up generated files.

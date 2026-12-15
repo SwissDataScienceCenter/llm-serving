@@ -30,6 +30,8 @@ jobs:
             context: src/init
           - name: envoy-extension-service
             context: src/envoy-extension-service
+          - name: management-dashboard
+            context: src/management-dashboard
     uses: ./.github/workflows/docker.yaml
     with:
       name: ${{ matrix.name }}

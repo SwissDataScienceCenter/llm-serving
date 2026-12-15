@@ -66,14 +66,14 @@ function normalizeIssuer(issuer: string): string {
 
 export function loadConfig(): Config {
   return {
-    port: Number(optional('PORT', '8080')),
-    grpcAddress: required('GRPC_ADDRESS'),
-    oidcIssuer: normalizeIssuer(required('OIDC_ISSUER')),
-    oidcClientId: required('OIDC_CLIENT_ID'),
-    oidcClientSecret: optional('OIDC_CLIENT_SECRET', ''),
-    oidcRedirectUri: required('OIDC_REDIRECT_URI'),
-    cookieName: optional('COOKIE_NAME', 'dashboard_session'),
-    accessTokenSkewSeconds: Number(optional('ACCESS_TOKEN_SKEW_SECONDS', '60')),
-    defaultExpirationDays: Number(optional('DEFAULT_EXPIRATION_DAYS', '365')),
+    port: Number(optional("PORT", "8080")),
+    grpcAddress: required("GRPC_ADDRESS"),
+    oidcIssuer: normalizeIssuer(required("OIDC_ISSUER")),
+    oidcClientId: required("OIDC_CLIENT_ID"),
+    oidcClientSecret: optional("OIDC_CLIENT_SECRET", ""),
+    oidcRedirectUri: required("OIDC_REDIRECT_URI"),
+    cookieName: optional("COOKIE_NAME", "dashboard_session"),
+    accessTokenSkewSeconds: Number(optional("ACCESS_TOKEN_SKEW_SECONDS", "60")),
+    defaultExpirationDays: Number(optional("DEFAULT_EXPIRATION_DAYS", "365")),
   };
 }

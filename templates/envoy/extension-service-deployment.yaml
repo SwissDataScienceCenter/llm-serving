@@ -1,4 +1,4 @@
-{{- if .Values.envoy.metering.enabled }}
+{{- if or .Values.envoy.metering.enabled .Values.envoy.security.apikeys.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,14 +29,43 @@ spec:
               value: "0.0.0.0"
             - name: ENVOYEXT__GRPC__PORT
               value: "9002"
+            {{- if .Values.envoy.metering.enabled }}
             - name: ENVOYEXT__OPENMETER__URL
-              value: {{ .Values.envoy.metering.url | quote }}
+              value: {{ .Values.envoy.metering.openmeter.url | quote }}
             - name: ENVOYEXT__OPENMETER__API_SECRET
-              value: {{ .Values.envoy.metering.apiSecret | quote }}
+              value: {{ .Values.envoy.metering.openmeter.apiSecret | quote }}
             - name: ENVOYEXT__OPENMETER__FEATURE_KEY
-              value: {{ .Values.envoy.metering.featureKey | quote }}
+              value: {{ .Values.envoy.metering.openmeter.featureKey | quote }}
+            {{- end }}
             - name: ENVOYEXT__DEBUG
               value: {{ .Values.envoy.metering.debug | quote }}
+            {{- if .Values.envoy.security.apikeys.enabled }}
+            - name: ENVOYEXT__AUTH__ENABLED
+              value: "true"
+            - name: ENVOYEXT__AUTH__DB__HOST
+              value: {{ required "envoy.security.apikeys.postgres.host is required when apikeys is enabled" .Values.envoy.security.apikeys.postgres.host | quote }}
+            - name: ENVOYEXT__AUTH__DB__PORT
+              value: {{ .Values.envoy.security.apikeys.postgres.port | quote }}
+            - name: ENVOYEXT__AUTH__DB__DBNAME
+              value: {{ required "envoy.security.apikeys.postgres.database is required when apikeys is enabled" .Values.envoy.security.apikeys.postgres.database | quote }}
+            - name: ENVOYEXT__AUTH__DB__USER
+              value: {{ required "envoy.security.apikeys.postgres.user is required when apikeys is enabled" .Values.envoy.security.apikeys.postgres.user | quote }}
+            - name: ENVOYEXT__AUTH__DB__PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "envoy.security.apikeys.postgres.passwordSecret.name is required when apikeys is enabled" .Values.envoy.security.apikeys.postgres.passwordSecret.name }}
+                  key: password
+            - name: ENVOYEXT__AUTH__JWKS__URL
+              value: {{ include "envoy.jwksUri" . | quote }}
+            - name: ENVOYEXT__AUTH__JWKS__ISSUER_URL
+              value: {{ include "envoy.jwtIssuer" . | quote }}
+            - name: ENVOYEXT__AUTH__JWKS__ALGORITHM
+              value: {{ .Values.envoy.security.algorithm | quote }}
+            - name: ENVOYEXT__AUTH__KEY_PREFIX
+              value: {{ .Values.envoy.security.apikeys.keyPrefix | quote }}
+            - name: ENVOYEXT__AUTH__DEFAULT_EXPIRATION
+              value: {{ .Values.envoy.security.apikeys.defaultExpiration | quote }}
+            {{- end }}
           ports:
             - containerPort: 9002
           readinessProbe:
