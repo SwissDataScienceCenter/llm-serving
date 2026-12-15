@@ -3,6 +3,8 @@ package server
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -76,7 +78,7 @@ func AuthUnaryServerInterceptor(validator *service.JWTValidator) grpc.UnaryServe
 	) (any, error) {
 		var err error
 
-		if info.Server == management.ManagementService_ServiceDesc.ServiceName {
+		if strings.HasPrefix(info.FullMethod, fmt.Sprintf("/%s", management.ManagementService_ServiceDesc.ServiceName)) {
 			// only perform auth on management endpoints
 			ctx, err = validator.AuthFunc()(ctx)
 			if err != nil {

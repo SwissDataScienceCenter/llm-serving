@@ -14,6 +14,9 @@ mod nix "./tools/just/nix.just"
 # Manage the helm chart.
 [group('modules')]
 mod helm "./tools/just/helm.just"
+# Local development: postgres + gRPC + dashboard.
+[group('modules')]
+mod dev "./tools/just/dev.just"
 
 # Default target if you do not specify a target.
 default:

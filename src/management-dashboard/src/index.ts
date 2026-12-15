@@ -110,7 +110,7 @@ async function main(): Promise<void> {
       const { sessionId, session } = await oidc.exchangeCode(code, pending.verifier, state, state);
       res.cookie(config.cookieName, sessionId, {
         httpOnly: true,
-        sameSite: 'strict',
+        sameSite: 'lax',
         secure: true,
         path: '/',
         maxAge: session.expiresAt - Date.now(),
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
   app.post('/keys', requireSession, async (req, res, next) => {
     const session = (res.locals.auth as { session: Session }).session;
     const { description, expires_at, project_id } = req.body;
-    const expiresAt = expires_at ? new Date(expires_at).toISOString() : undefined;
+    const expiresAt = expires_at ? new Date(expires_at) : undefined;
     const request: Record<string, unknown> = { description: description ?? '' };
     if (expiresAt) request.expiresAt = expiresAt;
     if (project_id) request.projectId = project_id;

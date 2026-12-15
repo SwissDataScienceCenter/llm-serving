@@ -1,6 +1,7 @@
 **/charts/*.tgz
 config.toml
 *.env
+!example.env
 .devenv/
 .direnv/
 .output/

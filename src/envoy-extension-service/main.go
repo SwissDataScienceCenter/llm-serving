@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"log"
 	"log/slog"
@@ -28,6 +29,13 @@ func main() {
 
 	if cfg.Debug {
 		slog.Info("debug mode on")
+	}
+
+	// The database is only used when auth is enabled, so only migrate then.
+	if cfg.Auth.Enabled {
+		if err := runMigrations(context.Background(), cfg.ConnStr()); err != nil {
+			log.Fatalf("running migrations: %v", err)
+		}
 	}
 
 	addr := *listenAddr
