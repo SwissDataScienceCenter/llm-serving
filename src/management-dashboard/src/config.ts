@@ -35,6 +35,9 @@ export interface Config {
 
   /** Lifetime of an access token before we proactively refresh (seconds). */
   accessTokenSkewSeconds: number;
+
+  /** Default key expiration, in days, used to pre-fill the create-key form. */
+  defaultExpirationDays: number;
 }
 
 function required(name: string): string {
@@ -69,5 +72,6 @@ export function loadConfig(): Config {
     oidcRedirectUri: required('OIDC_REDIRECT_URI'),
     cookieName: optional('COOKIE_NAME', 'dashboard_session'),
     accessTokenSkewSeconds: Number(optional('ACCESS_TOKEN_SKEW_SECONDS', '60')),
+    defaultExpirationDays: Number(optional('DEFAULT_EXPIRATION_DAYS', '365')),
   };
 }

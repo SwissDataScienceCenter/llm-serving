@@ -79,7 +79,7 @@ func Load(path string) (*Config, error) {
 
 func (c *Config) ConnStr() string {
 	return fmt.Sprintf(
-		"host=%s port=%d dbname=%s user=%s password=%s sslmode=disable",
+		"host=%s port=%d dbname=%s user=%s password=%s sslmode=disable timezone=UTC",
 		c.Auth.DB.Host,
 		c.Auth.DB.Port,
 		c.Auth.DB.DBName,
