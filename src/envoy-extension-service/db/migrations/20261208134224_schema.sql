@@ -25,12 +25,12 @@ CREATE TABLE project_member (
 
 CREATE TABLE apikey (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-    apikey text NOT NULL UNIQUE,
+    apikey text NOT NULL,
     description text,
     user_id uuid NOT NULL REFERENCES user_account (id),
     project_id uuid REFERENCES project (id),
-    expires_at timestamp NOT NULL,
-    UNIQUE (user_id, project_id)
+    expires_at timestamptz NOT NULL,
+    UNIQUE (description, user_id)
 );
 
 

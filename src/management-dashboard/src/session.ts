@@ -12,7 +12,6 @@ export interface Session {
   subject: string;
   name: string;
   email: string;
-  customerId: string;
   /** OIDC access token, sent to the gRPC management service. */
   accessToken: string;
   /** OIDC refresh token (obtained via the `offline_access` scope). */
@@ -25,7 +24,7 @@ export interface Session {
   expiresAt: number;
   createdAt: number;
   /** One-shot message shown on the next page render, then cleared. */
-  flash?: { type: 'success' | 'error'; message: string };
+  flash?: { type: "success" | "error"; message: string; key?: string };
 }
 
 export class SessionStore {

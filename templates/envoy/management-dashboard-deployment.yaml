@@ -37,6 +37,8 @@ spec:
               value: "https://dashboard.{{ .Values.envoy.baseDomain }}/auth/callback"
             - name: COOKIE_NAME
               value: {{ .Values.envoy.dashboard.cookieName | default "dashboard_session" | quote }}
+            - name: DEFAULT_EXPIRATION_DAYS
+              value: {{ .Values.envoy.dashboard.defaultExpirationDays | default 365 | quote }}
           ports:
             - containerPort: 8080
           readinessProbe:

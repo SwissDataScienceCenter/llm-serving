@@ -25,7 +25,7 @@ type AddApiKeyParams struct {
 	Description pgtype.Text
 	UserID      pgtype.UUID
 	ProjectID   pgtype.UUID
-	ExpiresAt   pgtype.Timestamp
+	ExpiresAt   pgtype.Timestamptz
 }
 
 func (q *Queries) AddApiKey(ctx context.Context, arg AddApiKeyParams) (Apikey, error) {
@@ -65,43 +65,6 @@ type AddProjectMemberParams struct {
 func (q *Queries) AddProjectMember(ctx context.Context, arg AddProjectMemberParams) error {
 	_, err := q.db.Exec(ctx, addProjectMember, arg.ProjectID, arg.UserID)
 	return err
-}
-
-const createUser = `-- name: CreateUser :one
-INSERT INTO user_account (
-    name, email, sub, role, customer_id
-) VALUES (
-    $1, $2, $3, $4, $5
-)
-RETURNING id, name, email, sub, role, customer_id
-`
-
-type CreateUserParams struct {
-	Name       string
-	Email      string
-	Sub        string
-	Role       UserRole
-	CustomerID string
-}
-
-func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (UserAccount, error) {
-	row := q.db.QueryRow(ctx, createUser,
-		arg.Name,
-		arg.Email,
-		arg.Sub,
-		arg.Role,
-		arg.CustomerID,
-	)
-	var i UserAccount
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Email,
-		&i.Sub,
-		&i.Role,
-		&i.CustomerID,
-	)
-	return i, err
 }
 
 const deleteApiKey = `-- name: DeleteApiKey :exec
@@ -154,7 +117,7 @@ WHERE  apikey.apikey=$1
 type GetKeyRow struct {
 	ID                pgtype.UUID
 	Apikey            string
-	ExpiresAt         pgtype.Timestamp
+	ExpiresAt         pgtype.Timestamptz
 	Name              string
 	Email             string
 	Sub               string
@@ -202,7 +165,7 @@ WHERE apikey.id=$1
 type GetKeyByIdRow struct {
 	ID                pgtype.UUID
 	Apikey            string
-	ExpiresAt         pgtype.Timestamp
+	ExpiresAt         pgtype.Timestamptz
 	Description       pgtype.Text
 	UserID            pgtype.UUID
 	Name              string
@@ -321,7 +284,7 @@ type GetUserKeysRow struct {
 	Description pgtype.Text
 	UserID      pgtype.UUID
 	ProjectID   pgtype.UUID
-	ExpiresAt   pgtype.Timestamp
+	ExpiresAt   pgtype.Timestamptz
 	CustomerID  string
 }
 
@@ -440,7 +403,7 @@ WHERE id=$1
 type UpdateKeyParams struct {
 	ID          pgtype.UUID
 	Description pgtype.Text
-	ExpiresAt   pgtype.Timestamp
+	ExpiresAt   pgtype.Timestamptz
 }
 
 func (q *Queries) UpdateKey(ctx context.Context, arg UpdateKeyParams) error {
@@ -533,6 +496,45 @@ func (q *Queries) UpsertProject(ctx context.Context, arg UpsertProjectParams) (P
 		&i.ID,
 		&i.SourceID,
 		&i.Name,
+		&i.CustomerID,
+	)
+	return i, err
+}
+
+const upsertUser = `-- name: UpsertUser :one
+INSERT INTO user_account (
+    name, email, sub, role, customer_id
+) VALUES (
+    $1, $2, $3, $4, $5
+)
+ON CONFLICT (sub)
+DO UPDATE SET name=$1, email=$2, role=$4, customer_id=$5 
+RETURNING id, name, email, sub, role, customer_id
+`
+
+type UpsertUserParams struct {
+	Name       string
+	Email      string
+	Sub        string
+	Role       UserRole
+	CustomerID string
+}
+
+func (q *Queries) UpsertUser(ctx context.Context, arg UpsertUserParams) (UserAccount, error) {
+	row := q.db.QueryRow(ctx, upsertUser,
+		arg.Name,
+		arg.Email,
+		arg.Sub,
+		arg.Role,
+		arg.CustomerID,
+	)
+	var i UserAccount
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.Sub,
+		&i.Role,
 		&i.CustomerID,
 	)
 	return i, err

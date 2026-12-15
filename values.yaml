@@ -29,6 +29,7 @@ envoy:
       clientId:
       clientSecret:
     cookieName: dashboard_session
+    defaultExpirationDays: 365
     resources:
       requests:
         cpu: 50m

@@ -41,6 +41,7 @@
     }
     th, td { text-align: left; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 500; font-size: 0.85rem; text-transform: uppercase; }
+    .expired { color: #791f1f; font-weight: 500; }
     tr:last-child td { border-bottom: none; }
     .empty { color: var(--muted); font-style: italic; padding: 1rem; }
     form.inline { display: inline; }
@@ -76,6 +77,21 @@
     .flash { padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1.5rem; }
     .flash.error { background: #fcebeb; color: #791f1f; }
     .flash.success { background: #eaf3de; color: #27500a; }
+    .keybox { margin-top: 0.6rem; }
+    .keybox textarea {
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      resize: vertical;
+      min-height: 3.5rem;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #fff;
+      margin-bottom: 0.5rem;
+    }
     footer { padding: 1rem 2.5rem; color: var(--muted); font-size: 0.85rem; }
     a { color: var(--accent); }
   </style>
@@ -87,7 +103,15 @@
   </header>
   <main>
     <% if (flash) { %>
-      <div class="flash <%= flash.type %>"><%= flash.message %></div>
+      <div class="flash <%= flash.type %>">
+        <div><%= flash.message %></div>
+        <% if (flash.key) { %>
+          <div class="keybox">
+            <textarea id="newkey" readonly><%= flash.key %></textarea>
+            <button type="button" class="btn" id="copybtn" onclick="copyKey()">Copy</button>
+          </div>
+        <% } %>
+      </div>
     <% } %>
 
     <section class="section">
@@ -118,7 +142,7 @@
         <label for="description">Description</label>
         <input id="description" name="description" type="text" required maxlength="200" />
         <label for="expires_at">Expires at</label>
-        <input id="expires_at" name="expires_at" type="datetime-local" />
+        <input id="expires_at" name="expires_at" type="date" value="<%= defaultExpiresAt %>" />
         <label for="project_id">Project (optional)</label>
         <select id="project_id" name="project_id">
           <option value="">Personal key</option>
@@ -141,15 +165,19 @@
           </thead>
           <tbody>
             <% for (const key of keys) { %>
+              <% const proj = projects.find(p => p.id === key.projectId); %>
+              <% const expired = !!key.expiresAt && new Date(key.expiresAt) < new Date(); %>
               <tr>
                 <td><%= key.description %></td>
-                <td class="muted"><%= key.expiresAt ? new Date(key.expiresAt).toLocaleString() : 'never' %></td>
-                <td class="muted"><%= key.projectId || 'personal' %></td>
+                <td class="<%= expired ? 'expired' : 'muted' %>"><%= key.expiresAt ? (expired ? 'Expired' : new Date(key.expiresAt).toLocaleString()) : 'never' %></td>
+                <td class="muted"><%= proj ? proj.name : '' %></td>
                 <td>
-                  <form method="POST" action="/keys/<%= key.id %>/revoke" class="inline"
-                        onsubmit="return confirm('Revoke this key? This cannot be undone.');">
-                    <button type="submit" class="danger">Revoke</button>
-                  </form>
+                  <% if (!expired) { %>
+                    <form method="POST" action="/keys/<%= key.id %>/revoke" class="inline"
+                          onsubmit="return confirm('Revoke this key? This cannot be undone.');">
+                      <button type="submit" class="danger">Revoke</button>
+                    </form>
+                  <% } %>
                 </td>
               </tr>
             <% } %>
@@ -163,5 +191,16 @@
       <button type="submit" class="btn" style="background:transparent;color:var(--accent);border:1px solid var(--accent);">Sign out</button>
     </form>
   </footer>
+  <script>
+    function copyKey() {
+      const el = document.getElementById('newkey');
+      const btn = document.getElementById('copybtn');
+      navigator.clipboard.writeText(el.value).then(() => {
+        const original = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = original; }, 2000);
+      });
+    }
+  </script>
 </body>
 </html>

@@ -6,12 +6,14 @@ WHERE sub = $1 LIMIT 1;
 SELECT * FROM user_account
 ORDER BY name;
 
--- name: CreateUser :one
+-- name: UpsertUser :one
 INSERT INTO user_account (
     name, email, sub, role, customer_id
 ) VALUES (
     $1, $2, $3, $4, $5
 )
+ON CONFLICT (sub)
+DO UPDATE SET name=$1, email=$2, role=$4, customer_id=$5 
 RETURNING *;
 
 -- name: UpdateUser :one

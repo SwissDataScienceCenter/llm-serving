@@ -17,10 +17,32 @@ import express, {
 import { loadConfig } from './config';
 import { SessionStore } from './session';
 import { Oidc, generatePkce, generateState } from './auth';
-import { createManagementClient, Status } from './grpc';
+import { createManagementClient } from './grpc';
 import type { Session } from './session';
 
-// `__dirname` is available because this compiles to CommonJS.
+// Format a Date as a local YYYY-MM-DD string (for the <input type=date> value).
+const localDate = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+// Extract a user-facing message from a gRPC/ClientError, falling back to a
+// generic one. Prefers the clean `details` over the `path CODE:`-prefixed
+// `message` that nice-grpc sets on ClientError.
+const errorMessage = (err: unknown): string => {
+  if (err && typeof err === "object" && "details" in err) {
+    const details = (err as { details?: unknown }).details;
+    if (typeof details === "string" && details) {
+      return details;
+    }
+  }
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  return "Something went wrong. Please try again.";
+};
 
 // In-memory PKCE state/verifier pending between the login redirect and the callback.
 const pendingAuth = new Map<string, { verifier: string; expiresAt: number }>();
@@ -160,6 +182,11 @@ async function main(): Promise<void> {
       keys,
       projects,
       flash,
+      defaultExpiresAt: localDate(
+        new Date(
+          Date.now() + config.defaultExpirationDays * 24 * 60 * 60 * 1000,
+        ),
+      ),
     });
   };
 
@@ -174,21 +201,19 @@ async function main(): Promise<void> {
   app.post("/keys", requireSession, async (req, res, next) => {
     const session = (res.locals.auth as { session: Session }).session;
     const { description, expires_at, project_id } = req.body;
-    const expiresAt = expires_at ? new Date(expires_at) : undefined;
+    const expiresAt = expires_at ? new Date(`${expires_at}T00:00:00`) : undefined;
     const request: Record<string, unknown> = { description: description ?? '' };
     if (expiresAt) request.expiresAt = expiresAt;
     if (project_id) request.projectId = project_id;
     try {
       const response = await client.createKey(request as any, { session });
       // Show the newly created key once, since the API never returns it again.
-      session.flash = { type: 'success', message: `Key created: ${response.key}` };
+      session.flash = { type: 'success', message: 'Key created', key: response.key };
       return res.redirect('/');
     } catch (err) {
-      if ((err as any)?.code === Status.PERMISSION_DENIED || (err as any)?.code === Status.INVALID_ARGUMENT) {
-        session.flash = { type: 'error', message: (err as Error).message };
-        return res.redirect('/');
-      }
-      next(err);
+      console.error("create key failed:", err);
+      session.flash = { type: "error", message: errorMessage(err) };
+      return res.redirect("/");
     }
   });
 
@@ -199,11 +224,9 @@ async function main(): Promise<void> {
       session.flash = { type: "success", message: "Key revoked" };
       return res.redirect("/");
     } catch (err) {
-      if ((err as any)?.code === Status.PERMISSION_DENIED || (err as any)?.code === Status.NOT_FOUND) {
-        session.flash = { type: 'error', message: (err as Error).message };
-        return res.redirect('/');
-      }
-      next(err);
+      console.error("revoke key failed:", err);
+      session.flash = { type: "error", message: errorMessage(err) };
+      return res.redirect("/");
     }
   });
 
