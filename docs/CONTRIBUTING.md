@@ -26,6 +26,23 @@ Without nix, run it manually once (it is idempotent).
 Run `just` (or `just --list`) to see everything. Tooling recipes are in the justfile (e.g. `just lint`),
 whereas specialized recipes (e.g. `just helm::template`) are in just modules under `tools/just`.
 
+### Local dev stack
+
+To run postgres, the gRPC extension service and the management dashboard locally, copy
+[`example.env`](../example.env) to `.env` (just auto-loads it) and fill in the values — notably a
+reachable OIDC issuer (`OIDC_ISSUER`) for the dashboard. Then:
+
+```sh
+just dev::up          # postgres + gRPC service + dashboard (background)
+just dev::down        # stop them
+just dev::db-up       # just postgres
+just dev::grpc        # gRPC service in the foreground
+just dev::dashboard   # dashboard in the foreground
+```
+
+Logs land in `.output/dev/`. The dashboard needs a reachable OIDC issuer; without one it fails at
+startup during discovery.
+
 ## pre-commit
 
 Pre-commit hooks are set up via `prek` and run some `just` recipes.

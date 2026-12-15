@@ -20,7 +20,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-const KEY_SIZE = 256
+const KEY_SIZE = 128
 
 type KeyManagementService struct {
 	cfg  *config.Config
