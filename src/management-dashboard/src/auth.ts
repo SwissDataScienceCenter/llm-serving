@@ -6,10 +6,10 @@
 // in the browser. The access token is used to call the gRPC management service;
 // the refresh token (from the `offline_access` scope) is used to mint new access
 // tokens silently. Neither token ever reaches the browser.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from "node:crypto";
 
-import type { Config } from './config';
-import { SessionStore, type Session } from './session';
+import type { Config } from "./config";
+import { SessionStore, type Session } from "./session";
 
 /** Well-known OIDC metadata fetched from the issuer on startup. */
 interface OidcDiscovery {
@@ -66,10 +66,10 @@ export class Oidc {
    * to the issuer and ensure the issuer ends with a trailing slash.
    */
   private wellKnownUrl(): URL {
-    const issuer = this.config.oidcIssuer.endsWith('/')
+    const issuer = this.config.oidcIssuer.endsWith("/")
       ? this.config.oidcIssuer
       : `${this.config.oidcIssuer}/`;
-    return new URL('.well-known/openid-configuration', issuer);
+    return new URL(".well-known/openid-configuration", issuer);
   }
 
   private async metadata(): Promise<OidcDiscovery> {
@@ -77,16 +77,22 @@ export class Oidc {
   }
 
   /** Build the authorization URL for the given PKCE challenge and state. */
-  async authorizationUrl(state: string, codeChallenge: string): Promise<string> {
+  async authorizationUrl(
+    state: string,
+    codeChallenge: string,
+  ): Promise<string> {
     const meta = await this.metadata();
     const url = new URL(meta.authorization_endpoint);
-    url.searchParams.set('response_type', 'code');
-    url.searchParams.set('client_id', this.config.oidcClientId);
-    url.searchParams.set('redirect_uri', this.config.oidcRedirectUri);
-    url.searchParams.set('scope', 'openid email profile offline_access');
-    url.searchParams.set('state', state);
-    url.searchParams.set('code_challenge', codeChallenge);
-    url.searchParams.set('code_challenge_method', 'S256');
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("client_id", this.config.oidcClientId);
+    url.searchParams.set("redirect_uri", this.config.oidcRedirectUri);
+    url.searchParams.set(
+      "scope",
+      "openid email profile offline_access customer_id",
+    );
+    url.searchParams.set("state", state);
+    url.searchParams.set("code_challenge", codeChallenge);
+    url.searchParams.set("code_challenge_method", "S256");
     return url.toString();
   }
 
@@ -101,19 +107,19 @@ export class Oidc {
     receivedState: string,
   ): Promise<{ sessionId: string; session: Session }> {
     if (receivedState !== expectedState) {
-      throw new Error('OIDC state mismatch');
+      throw new Error("OIDC state mismatch");
     }
     const meta = await this.metadata();
 
     const body = new URLSearchParams({
-      grant_type: 'authorization_code',
+      grant_type: "authorization_code",
       code,
       redirect_uri: this.config.oidcRedirectUri,
       client_id: this.config.oidcClientId,
       code_verifier: verifier,
     });
     if (this.config.oidcClientSecret) {
-      body.set('client_secret', this.config.oidcClientSecret);
+      body.set("client_secret", this.config.oidcClientSecret);
     }
 
     const tokens = await this.requestToken(meta, body);
@@ -121,13 +127,12 @@ export class Oidc {
 
     // Refresh token validity defaults to 30 days if not derivable from the id token.
     const expiresAt = Date.now() + (tokens.expires_in ?? 3600) * 1000;
-    const session: Omit<Session, 'createdAt'> = {
+    const session: Omit<Session, "createdAt"> = {
       subject: profile.sub,
-      name: profile.name ?? '',
-      email: profile.email ?? '',
-      customerId: profile.customer_id ?? '',
+      name: profile.name ?? "",
+      email: profile.email ?? "",
       accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token ?? '',
+      refreshToken: tokens.refresh_token ?? "",
       accessTokenIssuedAt: Date.now(),
       accessTokenExpiresIn: tokens.expires_in ?? 3600,
       expiresAt,
@@ -138,17 +143,17 @@ export class Oidc {
   /** Use the refresh token to obtain a new access token and update the session. */
   async refresh(session: Session): Promise<void> {
     if (!session.refreshToken) {
-      throw new Error('session has no refresh token');
+      throw new Error("session has no refresh token");
     }
     const meta = await this.metadata();
     const body = new URLSearchParams({
-      grant_type: 'refresh_token',
+      grant_type: "refresh_token",
       refresh_token: session.refreshToken,
       client_id: this.config.oidcClientId,
-      scope: 'openid email profile offline_access',
+      scope: "openid email profile offline_access customer_id",
     });
     if (this.config.oidcClientSecret) {
-      body.set('client_secret', this.config.oidcClientSecret);
+      body.set("client_secret", this.config.oidcClientSecret);
     }
     const tokens = await this.requestToken(meta, body);
 
@@ -168,22 +173,28 @@ export class Oidc {
     return expiresAt - skewSeconds * 1000 <= Date.now();
   }
 
-  private async requestToken(meta: OidcDiscovery, body: URLSearchParams): Promise<TokenResponse> {
+  private async requestToken(
+    meta: OidcDiscovery,
+    body: URLSearchParams,
+  ): Promise<TokenResponse> {
     const res = await fetch(meta.token_endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
     });
     if (!res.ok) {
-      const text = await res.text().catch(() => '');
+      const text = await res.text().catch(() => "");
       throw new Error(`token endpoint failed: ${res.status} ${text}`);
     }
     return (await res.json()) as TokenResponse;
   }
 
-  private async fetchProfile(meta: OidcDiscovery, accessToken: string): Promise<Record<string, string>> {
+  private async fetchProfile(
+    meta: OidcDiscovery,
+    accessToken: string,
+  ): Promise<Record<string, string>> {
     if (!meta.userinfo_endpoint) {
-      return { sub: 'unknown' };
+      return { sub: "unknown" };
     }
     const res = await fetch(meta.userinfo_endpoint, {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -197,12 +208,12 @@ export class Oidc {
 
 /** Generate a PKCE code verifier and its S256 challenge. */
 export function generatePkce(): { verifier: string; challenge: string } {
-  const verifier = randomBytes(32).toString('base64url');
-  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
   return { verifier, challenge };
 }
 
 /** Generate a random `state` value for CSRF protection. */
 export function generateState(): string {
-  return randomBytes(16).toString('hex');
+  return randomBytes(16).toString("hex");
 }

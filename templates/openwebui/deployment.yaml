@@ -79,7 +79,7 @@ spec:
             - name: ENABLE_OAUTH_ID_TOKEN_COOKIE
               value: "false"
             - name: OAUTH_SCOPES
-              value: "openid email profile offline_access"
+              value: "openid email profile offline_access{{- if .Values.envoy.security.apikeys.enabled }} customer_id{{- end }}"
             - name: CORS_ALLOW_ORIGIN
               value: "https://openwebui.{{ .Values.envoy.baseDomain }}"
   {{- if .Values.openwebui.env }}

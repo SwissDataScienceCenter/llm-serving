@@ -1,4 +1,4 @@
-{{- if and .Values.envoy.enabled .Values.envoy.dashboard.enabled }}
+{{- if and .Values.envoy.enabled .Values.envoy.security.apikeys.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -9,7 +9,7 @@ metadata:
     release: {{ .Release.Name }}
     heritage: {{ .Release.Service }}
 spec:
-  replicas: {{ .Values.envoy.dashboard.replicas | default 1 }}
+  replicas: {{ .Values.envoy.security.apikeys.dashboard.replicas | default 1 }}
   selector:
     matchLabels:
       app: management-dashboard
@@ -20,8 +20,8 @@ spec:
     spec:
       containers:
         - name: dashboard
-          image: {{ .Values.envoy.dashboard.image.repository | default "ghcr.io/swissdatasciencecenter/llm-serving/management-dashboard" }}:{{ .Values.envoy.dashboard.image.tag | default .Chart.AppVersion }}
-          imagePullPolicy: {{ .Values.envoy.dashboard.image.pullPolicy | default "IfNotPresent" }}
+          image: {{ .Values.envoy.security.apikeys.dashboard.image.repository | default "ghcr.io/swissdatasciencecenter/llm-serving/management-dashboard" }}:{{ .Values.envoy.security.apikeys.dashboard.image.tag | default .Chart.AppVersion }}
+          imagePullPolicy: {{ .Values.envoy.security.apikeys.dashboard.image.pullPolicy | default "IfNotPresent" }}
           env:
             - name: PORT
               value: "8080"
@@ -30,15 +30,15 @@ spec:
             - name: OIDC_ISSUER
               value: {{ include "authentik.providerUrl" . | quote }}
             - name: OIDC_CLIENT_ID
-              value: {{ .Values.envoy.dashboard.oidc.clientId | quote }}
+              value: {{ .Values.envoy.security.apikeys.dashboard.oidc.clientId | quote }}
             - name: OIDC_CLIENT_SECRET
-              value: {{ .Values.envoy.dashboard.oidc.clientSecret | quote }}
+              value: {{ .Values.envoy.security.apikeys.dashboard.oidc.clientSecret | quote }}
             - name: OIDC_REDIRECT_URI
               value: "https://dashboard.{{ .Values.envoy.baseDomain }}/auth/callback"
             - name: COOKIE_NAME
-              value: {{ .Values.envoy.dashboard.cookieName | default "dashboard_session" | quote }}
+              value: {{ .Values.envoy.security.apikeys.dashboard.cookieName | default "dashboard_session" | quote }}
             - name: DEFAULT_EXPIRATION_DAYS
-              value: {{ .Values.envoy.dashboard.defaultExpirationDays | default 365 | quote }}
+              value: {{ .Values.envoy.security.apikeys.dashboard.defaultExpirationDays | default 365 | quote }}
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -52,5 +52,5 @@ spec:
               port: 8080
             initialDelaySeconds: 10
           resources:
-            {{- toYaml .Values.envoy.dashboard.resources | nindent 12 }}
+            {{- toYaml .Values.envoy.security.apikeys.dashboard.resources | nindent 12 }}
 {{- end }}

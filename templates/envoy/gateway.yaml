@@ -42,7 +42,7 @@ spec:
           - kind: Secret
             name: {{ include "envoy.fullname" . }}-wildcard-https
   {{- end }}
-  {{- if and .Values.envoy.enabled .Values.envoy.dashboard.enabled }}
+  {{- if and .Values.envoy.enabled .Values.envoy.security.apikeys.enabled }}
     - name: https-dashboard
       protocol: HTTPS
       port: 443

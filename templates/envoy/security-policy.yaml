@@ -5,10 +5,20 @@ metadata:
   name: {{ include "envoy.fullname" . }}-authentik-jwks
   namespace: {{ .Release.Namespace }}
 spec:
-  targetRef:
-    group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: {{ include "envoy.fullname" . }}-models
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ include "envoy.fullname" . }}-models
+{{- if .Values.envoy.security.apikeys.enabled }}
+  {{- /* API keys and JWTs are both validated by the extension service's external
+  authorization (ext-auth) service, which also emits the x-* headers. */}}
+  extAuth:
+    grpc:
+      backendRefs:
+        - name: {{ include "envoy.fullname" . }}-extension-service
+          namespace: {{ .Release.Namespace }}
+          port: 9002
+{{- else }}
   jwt:
     providers:
     - name: authentik
@@ -28,5 +38,6 @@ spec:
 {{- if .Values.envoy.metering.enabled }}
         - claim: customer_id
           header: x-customer-id
+{{- end }}
 {{- end }}
 {{- end }}
