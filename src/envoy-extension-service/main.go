@@ -10,8 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/sdsc-vllm/envoy-extension-service/internal/config"
-	"github.com/sdsc-vllm/envoy-extension-service/internal/server"
+	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/config"
+	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/server"
 )
 
 func main() {
@@ -40,7 +40,8 @@ func main() {
 		log.Fatalf("listening on %s: %v", addr, err)
 	}
 
-	gs, err := server.New(cfg)
+	gs, cleanup, err := server.New(cfg)
+	defer cleanup()
 	if err != nil {
 		log.Fatalf("could not create server: %v", err)
 	}
