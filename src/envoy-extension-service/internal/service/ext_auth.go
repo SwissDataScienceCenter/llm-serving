@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -25,15 +24,7 @@ type CustomAuthService struct {
 
 func NewAuthService(cfg *config.Config) (*CustomAuthService, error) {
 	ctx := context.Background()
-	connStr := fmt.Sprintf(
-		"host=%s port=%d dbname=%s user=%s password=%s sslmode=disable",
-		cfg.Auth.DB.Host,
-		cfg.Auth.DB.Port,
-		cfg.Auth.DB.DBName,
-		cfg.Auth.DB.User,
-		cfg.Auth.DB.Password,
-	)
-	pool, err := pgxpool.New(ctx, connStr)
+	pool, err := pgxpool.New(ctx, cfg.ConnStr())
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +42,7 @@ func (a *CustomAuthService) Cleanup() {
 
 // Envoy auth check endpoint
 func (a *CustomAuthService) Check(
-	_ context.Context,
+	ctx context.Context,
 	req *envoy_service_auth_v3.CheckRequest,
 ) (*envoy_service_auth_v3.CheckResponse, error) {
 	authorization := req.Attributes.Request.Http.Headers["authorization"]
@@ -61,8 +52,8 @@ func (a *CustomAuthService) Check(
 	extracted := strings.Fields(authorization)
 
 	if len(extracted) == 2 && extracted[0] == "Bearer" {
-		if strings.HasPrefix(extracted[1], "sdsc-") {
-			return a.handleApiKey(extracted[1]), nil
+		if strings.HasPrefix(extracted[1], a.cfg.Auth.KeyPrefix) {
+			return a.handleApiKey(ctx, extracted[1]), nil
 		} else {
 			return a.handleJWT(extracted[1]), nil
 		}
@@ -72,9 +63,9 @@ func (a *CustomAuthService) Check(
 }
 
 // Check api key in DB
-func (a *CustomAuthService) handleApiKey(key string) *envoy_service_auth_v3.CheckResponse {
+func (a *CustomAuthService) handleApiKey(ctx context.Context, key string) *envoy_service_auth_v3.CheckResponse {
 	q := db.New(a.pool)
-	k, err := q.GetKey(context.Background(), key)
+	k, err := q.GetKey(ctx, key)
 	if err != nil {
 		return unauthResponse("unknown key")
 	}

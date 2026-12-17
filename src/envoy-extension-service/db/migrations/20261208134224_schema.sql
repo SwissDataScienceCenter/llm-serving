@@ -12,8 +12,8 @@ CREATE TABLE user_account (
 
 CREATE TABLE project (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    source_id text NOT NULL UNIQUE,
     name text NOT NULL UNIQUE,
-    description text,
     customer_id text NOT NULL
 );
 
@@ -25,7 +25,7 @@ CREATE TABLE project_member (
 
 CREATE TABLE apikey (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-    apikey text NOT NULL,
+    apikey text NOT NULL UNIQUE,
     description text,
     user_id uuid NOT NULL REFERENCES user_account (id),
     project_id uuid REFERENCES project (id),

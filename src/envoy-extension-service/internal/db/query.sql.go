@@ -54,6 +54,7 @@ INSERT INTO project_member (
 ) VALUES (
     $1, $2
 )
+ON CONFLICT (project_id, user_id) DO NOTHING
 `
 
 type AddProjectMemberParams struct {
@@ -64,33 +65,6 @@ type AddProjectMemberParams struct {
 func (q *Queries) AddProjectMember(ctx context.Context, arg AddProjectMemberParams) error {
 	_, err := q.db.Exec(ctx, addProjectMember, arg.ProjectID, arg.UserID)
 	return err
-}
-
-const createProject = `-- name: CreateProject :one
-INSERT INTO project (
-    name, description, customer_id
-) VALUES (
-    $1, $2, $3
-)
-RETURNING id, name, description, customer_id
-`
-
-type CreateProjectParams struct {
-	Name        string
-	Description pgtype.Text
-	CustomerID  string
-}
-
-func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error) {
-	row := q.db.QueryRow(ctx, createProject, arg.Name, arg.Description, arg.CustomerID)
-	var i Project
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Description,
-		&i.CustomerID,
-	)
-	return i, err
 }
 
 const createUser = `-- name: CreateUser :one
@@ -141,7 +115,7 @@ func (q *Queries) DeleteApiKey(ctx context.Context, id pgtype.UUID) error {
 }
 
 const deleteProject = `-- name: DeleteProject :exec
-SELECT id, name, description, customer_id FROM project
+SELECT id, source_id, name, customer_id FROM project
 WHERE id = $1
 `
 
@@ -162,6 +136,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 
 const getKey = `-- name: GetKey :one
 SELECT
+    apikey.id,
     apikey.apikey,
     apikey.expires_at,
     user_account.name,
@@ -177,6 +152,7 @@ WHERE  apikey.apikey=$1
 `
 
 type GetKeyRow struct {
+	ID                pgtype.UUID
 	Apikey            string
 	ExpiresAt         pgtype.Timestamp
 	Name              string
@@ -191,6 +167,7 @@ func (q *Queries) GetKey(ctx context.Context, apikey string) (GetKeyRow, error) 
 	row := q.db.QueryRow(ctx, getKey, apikey)
 	var i GetKeyRow
 	err := row.Scan(
+		&i.ID,
 		&i.Apikey,
 		&i.ExpiresAt,
 		&i.Name,
@@ -259,7 +236,6 @@ const getMemberProjects = `-- name: GetMemberProjects :many
 SELECT
     project_member.project_id,
     project.name,
-    project.description,
     project.customer_id
 FROM project_member
 INNER JOIN project ON project.id=project_member.project_id
@@ -267,10 +243,9 @@ WHERE user_id = $1
 `
 
 type GetMemberProjectsRow struct {
-	ProjectID   pgtype.UUID
-	Name        string
-	Description pgtype.Text
-	CustomerID  string
+	ProjectID  pgtype.UUID
+	Name       string
+	CustomerID string
 }
 
 func (q *Queries) GetMemberProjects(ctx context.Context, userID pgtype.UUID) ([]GetMemberProjectsRow, error) {
@@ -282,12 +257,7 @@ func (q *Queries) GetMemberProjects(ctx context.Context, userID pgtype.UUID) ([]
 	var items []GetMemberProjectsRow
 	for rows.Next() {
 		var i GetMemberProjectsRow
-		if err := rows.Scan(
-			&i.ProjectID,
-			&i.Name,
-			&i.Description,
-			&i.CustomerID,
-		); err != nil {
+		if err := rows.Scan(&i.ProjectID, &i.Name, &i.CustomerID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -296,6 +266,24 @@ func (q *Queries) GetMemberProjects(ctx context.Context, userID pgtype.UUID) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const getProject = `-- name: GetProject :one
+SELECT id, source_id, name, customer_id
+FROM project
+WHERE source_id=$1
+`
+
+func (q *Queries) GetProject(ctx context.Context, sourceID string) (Project, error) {
+	row := q.db.QueryRow(ctx, getProject, sourceID)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.SourceID,
+		&i.Name,
+		&i.CustomerID,
+	)
+	return i, err
 }
 
 const getUser = `-- name: GetUser :one
@@ -366,7 +354,7 @@ func (q *Queries) GetUserKeys(ctx context.Context, userID pgtype.UUID) ([]GetUse
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT id, name, description, customer_id FROM project
+SELECT id, source_id, name, customer_id FROM project
 ORDER BY name
 `
 
@@ -381,8 +369,8 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 		var i Project
 		if err := rows.Scan(
 			&i.ID,
+			&i.SourceID,
 			&i.Name,
-			&i.Description,
 			&i.CustomerID,
 		); err != nil {
 			return nil, err
@@ -460,6 +448,32 @@ func (q *Queries) UpdateKey(ctx context.Context, arg UpdateKeyParams) error {
 	return err
 }
 
+const updateProject = `-- name: UpdateProject :one
+UPDATE project
+SET name=$2,
+    customer_id=$3
+WHERE id=$1
+RETURNING id, source_id, name, customer_id
+`
+
+type UpdateProjectParams struct {
+	ID         pgtype.UUID
+	Name       string
+	CustomerID string
+}
+
+func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
+	row := q.db.QueryRow(ctx, updateProject, arg.ID, arg.Name, arg.CustomerID)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.SourceID,
+		&i.Name,
+		&i.CustomerID,
+	)
+	return i, err
+}
+
 const updateUser = `-- name: UpdateUser :one
 UPDATE user_account
 SET name = $2,
@@ -490,6 +504,35 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (UserAcc
 		&i.Email,
 		&i.Sub,
 		&i.Role,
+		&i.CustomerID,
+	)
+	return i, err
+}
+
+const upsertProject = `-- name: UpsertProject :one
+INSERT INTO project (
+    source_id, name,  customer_id
+) VALUES (
+    $1, $2, $3
+)
+ON CONFLICT (source_id)
+DO UPDATE SET name=$2, customer_id=$3
+RETURNING id, source_id, name, customer_id
+`
+
+type UpsertProjectParams struct {
+	SourceID   string
+	Name       string
+	CustomerID string
+}
+
+func (q *Queries) UpsertProject(ctx context.Context, arg UpsertProjectParams) (Project, error) {
+	row := q.db.QueryRow(ctx, upsertProject, arg.SourceID, arg.Name, arg.CustomerID)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.SourceID,
+		&i.Name,
 		&i.CustomerID,
 	)
 	return i, err

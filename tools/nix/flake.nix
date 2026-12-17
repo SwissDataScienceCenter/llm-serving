@@ -71,6 +71,10 @@
             postgresql
             prek
             zsh
+            grpcurl
+            buf
+            protoc-gen-go
+            protoc-gen-go-grpc
           ];
           goModule = import ./modules/go.nix { inherit pkgs; };
         in

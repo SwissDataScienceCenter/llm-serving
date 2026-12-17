@@ -1,0 +1,14 @@
+
+syntax = "proto3";
+
+package management.messages;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/proto/management/messages";
+
+message CreateKeyRequest {
+  string description = 1;
+  google.protobuf.Timestamp  expires_at = 2;
+  optional string project_id = 3;
+}

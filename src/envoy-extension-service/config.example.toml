@@ -14,6 +14,7 @@ api_secret = ""
 
 [auth]
 enabled = false
+key_prefix = "sdsc-"
 default_expiration = "365d"
 
 [auth.db]

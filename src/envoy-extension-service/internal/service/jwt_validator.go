@@ -1,12 +1,20 @@
 package service
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/MicahParks/keyfunc/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/config"
+	"google.golang.org/grpc/metadata"
 )
+
+type AuthFunc func(ctx context.Context) (context.Context, error)
+
+type claimsKey struct{}
 
 type JWTValidator struct {
 	JwksUrl   string
@@ -15,11 +23,18 @@ type JWTValidator struct {
 	Keyfunc   jwt.Keyfunc
 }
 
+type ProjectClaim struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	CustomerId string `json:"customer_id"`
+}
+
 type Claims struct {
 	Subject    string
 	Name       string
 	Email      string
 	CustomerId string
+	Projects   []ProjectClaim
 }
 
 func NewJWTValidator(cfg *config.Config) (*JWTValidator, error) {
@@ -75,6 +90,70 @@ func (svc *JWTValidator) validate(tokenString string) (*Claims, error) {
 	if customer_id, ok = claims["customer_id"].(string); !ok || customer_id == "" {
 		return nil, fmt.Errorf("no customer_id in claims")
 	}
+	projects, err := projectsFromClaims(claims)
+	if err != nil {
+		return nil, fmt.Errorf("couldn't load project data from claims")
+	}
 
-	return &Claims{Subject: sub, Name: name, Email: email, CustomerId: customer_id}, nil
+	return &Claims{Subject: sub, Name: name, Email: email, CustomerId: customer_id, Projects: projects}, nil
+}
+
+func (svc *JWTValidator) AuthFunc() AuthFunc {
+	return func(ctx context.Context) (context.Context, error) {
+		tokenString, err := extractToken(ctx)
+		if err != nil {
+			return nil, err
+		}
+		claims, err := svc.validate(tokenString)
+		if err != nil {
+			return ctx, err
+		}
+
+		ctx = context.WithValue(ctx, claimsKey{}, claims)
+
+		return ctx, nil
+	}
+}
+
+func extractToken(ctx context.Context) (string, error) {
+	var token string
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return "", fmt.Errorf("couldn't get metadata from request")
+	}
+	authMetaData := md.Get("authorization")
+	if len(authMetaData) == 0 {
+		return "", fmt.Errorf("no authorization header found in request")
+	} else {
+		token = strings.TrimPrefix(authMetaData[0], "Bearer ")
+	}
+	if token == "" {
+		return token, fmt.Errorf("no Bearer token found in authorization header")
+	}
+
+	return token, nil
+}
+
+func projectsFromClaims(claims jwt.MapClaims) ([]ProjectClaim, error) {
+	raw, ok := claims["projects"]
+	if !ok {
+		return nil, nil
+	}
+	buf, err := json.Marshal(raw)
+	if err != nil {
+		return nil, err
+	}
+	var projects []ProjectClaim
+	if err := json.Unmarshal(buf, &projects); err != nil {
+		return nil, err
+	}
+	return projects, nil
+}
+
+func GetClaims(ctx context.Context) (*Claims, error) {
+	claims, ok := ctx.Value(claimsKey{}).(Claims)
+	if !ok {
+		return nil, fmt.Errorf("couldn't find sub in jwt")
+	}
+	return &claims, nil
 }
