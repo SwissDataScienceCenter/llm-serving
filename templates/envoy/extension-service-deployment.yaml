@@ -34,8 +34,6 @@ spec:
               value: {{ .Values.envoy.metering.openmeter.url | quote }}
             - name: ENVOYEXT__OPENMETER__API_SECRET
               value: {{ .Values.envoy.metering.openmeter.apiSecret | quote }}
-            - name: ENVOYEXT__OPENMETER__FEATURE_KEY
-              value: {{ .Values.envoy.metering.openmeter.featureKey | quote }}
             {{- end }}
             - name: ENVOYEXT__DEBUG
               value: {{ .Values.envoy.metering.debug | quote }}

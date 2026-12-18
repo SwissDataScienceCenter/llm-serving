@@ -3,6 +3,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	envoy_api_v3_core "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	envoy_service_proc_v3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
@@ -57,12 +59,19 @@ func (s *ExternalProcessorMeteringService) Process(
 		}
 
 		resp := &envoy_service_proc_v3.ProcessingResponse{}
+		attrs := req.GetAttributes()
+		featureKey, ok := featureKeyFromAttrs(attrs)
+		if !ok {
+			slog.Error("Could not get attributes from request")
+			return fmt.Errorf("Could not get attributes from request")
+		}
+
 		switch v := req.Request.(type) {
 		case *envoy_service_proc_v3.ProcessingRequest_RequestHeaders:
 			if s.cfg.Debug {
 				slog.Info("got request headers")
 			}
-			resp = s.handleRequestHeaders(ctx, v.RequestHeaders)
+			resp = s.handleRequestHeaders(ctx, v.RequestHeaders, featureKey)
 
 		default:
 			// we got a request type we don't care about, so we just return the empty response
@@ -79,6 +88,7 @@ func (s *ExternalProcessorMeteringService) Process(
 func (s *ExternalProcessorMeteringService) handleRequestHeaders(
 	ctx context.Context,
 	hh *envoy_service_proc_v3.HttpHeaders,
+	featureKey string,
 ) *envoy_service_proc_v3.ProcessingResponse {
 	customerId := ""
 	if hh != nil {
@@ -99,7 +109,7 @@ func (s *ExternalProcessorMeteringService) handleRequestHeaders(
 	}
 
 	entCtx, cancel := context.WithTimeout(ctx, openMeterTimeout)
-	ent, err := s.client.GetCustomerEntitlementValueWithResponse(entCtx, customerId, s.cfg.OpenMeter.FeatureKey, nil)
+	ent, err := s.client.GetCustomerEntitlementValueWithResponse(entCtx, customerId, featureKey, nil)
 	cancel()
 	if err != nil {
 		slog.Error("couldn't query entitlement", "err", err)
@@ -191,4 +201,46 @@ func errorResponse(code envoy_type_v3.StatusCode, msg string) *envoy_service_pro
 		},
 	}
 	return resp
+}
+
+func featureKeyFromAttrs(attrs map[string]*structpb.Struct) (string, bool) {
+	meta, ok := attrs["xds.route_metadata"]
+	if !ok {
+		slog.Error("Could not get attributes from request")
+		return "", false
+	}
+
+	m := meta.AsMap()
+	fm, ok := m["filter_metadata"].(map[string]any)
+	if !ok {
+		slog.Error("Could not get filter_metadata from attributes")
+		return "", false
+	}
+	eg, ok := fm["envoy-gateway"].(map[string]any)
+	if !ok {
+		slog.Error("Could not get envoy-gateway from filter_metadata")
+		return "", false
+	}
+	resources, ok := eg["resources"].([]any)
+	if !ok {
+		slog.Error("Could not get resources from envoy-gateway")
+		return "", false
+	}
+	if len(resources) == 0 {
+		slog.Error("No resources in request")
+		return "", false
+	}
+	res, ok := resources[0].(map[string]any)
+	if !ok {
+		slog.Error("Could not get resources map")
+		return "", false
+	}
+	ann, ok := res["annotations"].(map[string]any)
+	if !ok {
+		slog.Error("Could not get annotations on resource")
+		return "", false
+	}
+	id, ok := ann["feature_key"].(string)
+	return id, true
+
 }

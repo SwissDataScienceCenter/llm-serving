@@ -6,6 +6,8 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     release: {{ .Release.Name }}
+  annotations:
+    gateway.envoyproxy.io/feature_key: {{ .Values.envoy.metering.openmeter.featureKey | quote }}
 spec:
   parentRefs:
     - name: {{ include "envoy.fullname" . }}

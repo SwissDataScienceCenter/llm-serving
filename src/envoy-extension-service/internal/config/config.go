@@ -22,9 +22,8 @@ type Config struct {
 	} `koanf:"grpc"`
 
 	OpenMeter struct {
-		URL        string `koanf:"url"`
-		ApiSecret  string `koanf:"api_secret"`
-		FeatureKey string `koanf:"feature_key"`
+		URL       string `koanf:"url"`
+		ApiSecret string `koanf:"api_secret"`
 	} `koanf:"openmeter"`
 
 	Auth struct {
