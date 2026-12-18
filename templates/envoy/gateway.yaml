@@ -42,6 +42,17 @@ spec:
           - kind: Secret
             name: {{ include "envoy.fullname" . }}-wildcard-https
   {{- end }}
+  {{- if and .Values.envoy.enabled .Values.envoy.security.apikeys.enabled }}
+    - name: https-dashboard
+      protocol: HTTPS
+      port: 443
+      hostname: dashboard.{{ .Values.envoy.baseDomain }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: {{ include "envoy.fullname" . }}-wildcard-https
+  {{- end }}
   infrastructure:
     parametersRef:
       group: gateway.envoyproxy.io

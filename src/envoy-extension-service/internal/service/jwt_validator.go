@@ -109,7 +109,7 @@ func (svc *JWTValidator) AuthFunc() AuthFunc {
 			return ctx, err
 		}
 
-		ctx = context.WithValue(ctx, claimsKey{}, claims)
+		ctx = context.WithValue(ctx, claimsKey{}, *claims)
 
 		return ctx, nil
 	}
@@ -153,7 +153,7 @@ func projectsFromClaims(claims jwt.MapClaims) ([]ProjectClaim, error) {
 func GetClaims(ctx context.Context) (*Claims, error) {
 	claims, ok := ctx.Value(claimsKey{}).(Claims)
 	if !ok {
-		return nil, fmt.Errorf("couldn't find sub in jwt")
+		return nil, fmt.Errorf("couldn't find claims in context")
 	}
 	return &claims, nil
 }

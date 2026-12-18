@@ -1,0 +1,14 @@
+{{- if and .Values.envoy.enabled .Values.envoy.security.apikeys.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "envoy.fullname" . }}-dashboard
+  namespace: {{ $.Release.Namespace }}
+spec:
+  selector:
+    app: management-dashboard
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+{{- end }}

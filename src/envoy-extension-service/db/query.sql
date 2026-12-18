@@ -6,12 +6,14 @@ WHERE sub = $1 LIMIT 1;
 SELECT * FROM user_account
 ORDER BY name;
 
--- name: CreateUser :one
+-- name: UpsertUser :one
 INSERT INTO user_account (
     name, email, sub, role, customer_id
 ) VALUES (
     $1, $2, $3, $4, $5
 )
+ON CONFLICT (sub)
+DO UPDATE SET name=$1, email=$2, role=$4, customer_id=$5 
 RETURNING *;
 
 -- name: UpdateUser :one
@@ -28,18 +30,13 @@ WHERE id = $1;
 
 -- name: UpsertProject :one
 INSERT INTO project (
-    source_id, name,  customer_id
+    name,  customer_id
 ) VALUES (
-    $1, $2, $3
+    $1, $2
 )
-ON CONFLICT (source_id)
-DO UPDATE SET name=$2, customer_id=$3
+ON CONFLICT (customer_id)
+DO UPDATE SET name=$2
 RETURNING *;
-
--- name: GetProject :one
-SELECT *
-FROM project
-WHERE source_id=$1;
 
 -- name: ListProjects :many
 SELECT * FROM project

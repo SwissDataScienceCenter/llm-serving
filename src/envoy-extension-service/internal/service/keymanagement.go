@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/swissdatasciencecenter/llm-serving/envoy-extension-service/internal/config"
@@ -20,7 +20,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-const KEY_SIZE = 256
+const KEY_SIZE = 128
 
 type KeyManagementService struct {
 	cfg  *config.Config
@@ -101,9 +101,9 @@ func (k *KeyManagementService) CreateKey(ctx context.Context, req *messages.Crea
 			return nil, status.Errorf(codes.PermissionDenied, "User does not have access to this project or it does not exist")
 		}
 	}
-	exp := time.Now().Add(k.cfg.Auth.DefaultExpiration)
+	exp := time.Now().UTC().Add(k.cfg.Auth.DefaultExpiration)
 	if req.ExpiresAt != nil {
-		exp = req.ExpiresAt.AsTime()
+		exp = req.ExpiresAt.AsTime().UTC()
 	}
 
 	key, err := generateApiKey(k.cfg.Auth.KeyPrefix)
@@ -116,12 +116,16 @@ func (k *KeyManagementService) CreateKey(ctx context.Context, req *messages.Crea
 		Description: pgtype.Text{String: req.Description, Valid: true},
 		UserID:      user.ID,
 		ProjectID:   p,
-		ExpiresAt: pgtype.Timestamp{
+		ExpiresAt: pgtype.Timestamptz{
 			Time:  exp,
 			Valid: true,
 		},
 	})
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, status.Errorf(codes.AlreadyExists, "a key with this description already exists for this user")
+		}
 		return nil, status.Errorf(codes.Internal, "couldn't create api key: %v", err)
 	}
 	return &messages.CreateKeyResponse{
@@ -152,8 +156,8 @@ func (k *KeyManagementService) RevokeKey(ctx context.Context, req *messages.Revo
 	err = q.UpdateKey(ctx, db.UpdateKeyParams{
 		ID:          key.ID,
 		Description: key.Description,
-		ExpiresAt: pgtype.Timestamp{
-			Time:  time.Now(),
+		ExpiresAt: pgtype.Timestamptz{
+			Time:  time.Now().UTC(),
 			Valid: true,
 		},
 	})
@@ -193,23 +197,15 @@ func getOrCreateUser(ctx context.Context, q *db.Queries) (*db.UserAccount, error
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "couldn't get claims from jwt: %v", err)
 	}
-	u, err := q.GetUser(ctx, claims.Subject)
+	u, err := q.UpsertUser(ctx, db.UpsertUserParams{
+		Sub:        claims.Subject,
+		Name:       claims.Name,
+		Email:      claims.Email,
+		CustomerID: claims.CustomerId,
+		Role:       db.UserRoleUser,
+	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			// user does not exist yet, add them
-			u, err = q.CreateUser(ctx, db.CreateUserParams{
-				Sub:        claims.Subject,
-				Name:       claims.Name,
-				Email:      claims.Email,
-				CustomerID: claims.CustomerId,
-				Role:       db.UserRoleUser,
-			})
-			if err != nil {
-				return nil, err
-			}
-		} else {
-			return nil, err
-		}
+		return nil, err
 	}
 	err = syncProjects(ctx, &u, claims, q)
 	if err != nil {
@@ -231,7 +227,6 @@ func syncProjects(ctx context.Context, u *db.UserAccount, claims *Claims, q *db.
 
 	for _, p := range claims.Projects {
 		dbp, err := q.UpsertProject(ctx, db.UpsertProjectParams{
-			SourceID:   p.ID,
 			Name:       p.Name,
 			CustomerID: p.CustomerId,
 		})

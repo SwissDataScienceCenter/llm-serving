@@ -11,7 +11,7 @@ excludes = [
 [formatter.prettier]
 command = "prettier"
 options = ["--write"]
-includes = ["*.md", "*.json", "*.yaml", "*.yml"]
+includes = ["*.md", "*.json", "*.yaml", "*.yml", "*.ts", "*.tsx", "*.js"]
 
 [formatter.gofmt]
 command = "gofmt"

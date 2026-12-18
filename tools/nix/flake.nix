@@ -47,25 +47,34 @@
           # inherit from nixpkgs
           pkgs = nixpkgs.legacyPackages.${system};
 
-          baseTools = with pkgs; [
-            bash
-            coreutils
-            curl
-            fd
-            findutils
-            git
-            jq
-            just
-            kubectl
-            kubernetes-helm
-            # Formatters driven by ./treefmt.toml (gofmt ships with the go toolchain).
-            treefmt
-            nixfmt
-            prettier
-            shfmt
-            shellcheck
-            (callPackage ./packages/helmfmt.nix { helmfmt-src = inputs.helmfmt-src; })
-          ];
+          baseTools =
+            let
+              pnpm = pkgs.pnpm_10;
+            in
+            with pkgs;
+            [
+              bash
+              coreutils
+              curl
+              fd
+              findutils
+              git
+              jq
+              just
+              kubectl
+              kubernetes-helm
+              # Formatters driven by ./treefmt.toml (gofmt ships with the go toolchain).
+              treefmt
+              nixfmt
+              prettier
+              shfmt
+              shellcheck
+              # Node toolchain for the management dashboard (also needed by CI's
+              # `just lint`/`just build`, which run pnpm against the dashboard).
+              nodejs_22
+              (pnpm.override { nodejs = nodejs_22; })
+              (callPackage ./packages/helmfmt.nix { helmfmt-src = inputs.helmfmt-src; })
+            ];
           devTools = with pkgs; [
             gitleaks
             postgresql
