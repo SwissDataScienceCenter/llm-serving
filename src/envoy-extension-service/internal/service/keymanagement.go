@@ -227,7 +227,6 @@ func syncProjects(ctx context.Context, u *db.UserAccount, claims *Claims, q *db.
 
 	for _, p := range claims.Projects {
 		dbp, err := q.UpsertProject(ctx, db.UpsertProjectParams{
-			SourceID:   p.ID,
 			Name:       p.Name,
 			CustomerID: p.CustomerId,
 		})

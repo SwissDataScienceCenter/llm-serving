@@ -12,7 +12,6 @@ CREATE TABLE user_account (
 
 CREATE TABLE project (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-    source_id text NOT NULL UNIQUE,
     name text NOT NULL UNIQUE,
     customer_id text NOT NULL
 );

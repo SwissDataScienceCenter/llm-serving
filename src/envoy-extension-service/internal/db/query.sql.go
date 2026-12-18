@@ -78,7 +78,7 @@ func (q *Queries) DeleteApiKey(ctx context.Context, id pgtype.UUID) error {
 }
 
 const deleteProject = `-- name: DeleteProject :exec
-SELECT id, source_id, name, customer_id FROM project
+SELECT id, name, customer_id FROM project
 WHERE id = $1
 `
 
@@ -231,24 +231,6 @@ func (q *Queries) GetMemberProjects(ctx context.Context, userID pgtype.UUID) ([]
 	return items, nil
 }
 
-const getProject = `-- name: GetProject :one
-SELECT id, source_id, name, customer_id
-FROM project
-WHERE source_id=$1
-`
-
-func (q *Queries) GetProject(ctx context.Context, sourceID string) (Project, error) {
-	row := q.db.QueryRow(ctx, getProject, sourceID)
-	var i Project
-	err := row.Scan(
-		&i.ID,
-		&i.SourceID,
-		&i.Name,
-		&i.CustomerID,
-	)
-	return i, err
-}
-
 const getUser = `-- name: GetUser :one
 SELECT id, name, email, sub, role, customer_id FROM user_account
 WHERE sub = $1 LIMIT 1
@@ -317,7 +299,7 @@ func (q *Queries) GetUserKeys(ctx context.Context, userID pgtype.UUID) ([]GetUse
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT id, source_id, name, customer_id FROM project
+SELECT id, name, customer_id FROM project
 ORDER BY name
 `
 
@@ -330,12 +312,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 	var items []Project
 	for rows.Next() {
 		var i Project
-		if err := rows.Scan(
-			&i.ID,
-			&i.SourceID,
-			&i.Name,
-			&i.CustomerID,
-		); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.CustomerID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -416,7 +393,7 @@ UPDATE project
 SET name=$2,
     customer_id=$3
 WHERE id=$1
-RETURNING id, source_id, name, customer_id
+RETURNING id, name, customer_id
 `
 
 type UpdateProjectParams struct {
@@ -428,12 +405,7 @@ type UpdateProjectParams struct {
 func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
 	row := q.db.QueryRow(ctx, updateProject, arg.ID, arg.Name, arg.CustomerID)
 	var i Project
-	err := row.Scan(
-		&i.ID,
-		&i.SourceID,
-		&i.Name,
-		&i.CustomerID,
-	)
+	err := row.Scan(&i.ID, &i.Name, &i.CustomerID)
 	return i, err
 }
 
@@ -474,30 +446,24 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (UserAcc
 
 const upsertProject = `-- name: UpsertProject :one
 INSERT INTO project (
-    source_id, name,  customer_id
+    name,  customer_id
 ) VALUES (
-    $1, $2, $3
+    $1, $2
 )
-ON CONFLICT (source_id)
-DO UPDATE SET name=$2, customer_id=$3
-RETURNING id, source_id, name, customer_id
+ON CONFLICT (customer_id)
+DO UPDATE SET name=$2
+RETURNING id, name, customer_id
 `
 
 type UpsertProjectParams struct {
-	SourceID   string
 	Name       string
 	CustomerID string
 }
 
 func (q *Queries) UpsertProject(ctx context.Context, arg UpsertProjectParams) (Project, error) {
-	row := q.db.QueryRow(ctx, upsertProject, arg.SourceID, arg.Name, arg.CustomerID)
+	row := q.db.QueryRow(ctx, upsertProject, arg.Name, arg.CustomerID)
 	var i Project
-	err := row.Scan(
-		&i.ID,
-		&i.SourceID,
-		&i.Name,
-		&i.CustomerID,
-	)
+	err := row.Scan(&i.ID, &i.Name, &i.CustomerID)
 	return i, err
 }
 

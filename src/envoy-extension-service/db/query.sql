@@ -30,18 +30,13 @@ WHERE id = $1;
 
 -- name: UpsertProject :one
 INSERT INTO project (
-    source_id, name,  customer_id
+    name,  customer_id
 ) VALUES (
-    $1, $2, $3
+    $1, $2
 )
-ON CONFLICT (source_id)
-DO UPDATE SET name=$2, customer_id=$3
+ON CONFLICT (customer_id)
+DO UPDATE SET name=$2
 RETURNING *;
-
--- name: GetProject :one
-SELECT *
-FROM project
-WHERE source_id=$1;
 
 -- name: ListProjects :many
 SELECT * FROM project

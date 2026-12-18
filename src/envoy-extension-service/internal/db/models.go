@@ -64,7 +64,6 @@ type Apikey struct {
 
 type Project struct {
 	ID         pgtype.UUID
-	SourceID   string
 	Name       string
 	CustomerID string
 }
